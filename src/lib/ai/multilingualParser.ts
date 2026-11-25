@@ -1,5 +1,5 @@
 /**
- * Multilingual Search & Regional Translation Parser for KaamWala
+ * Multilingual Search & Regional Translation Parser for Kaamigo
  * Supports Hindi (Devanagari & Hinglish), Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi, Kannada.
  * Parses regional language queries into standardized English service tags.
  */

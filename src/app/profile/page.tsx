@@ -170,12 +170,12 @@ export default function ProfilePage() {
       <main className="min-h-screen bg-surface">
         <Navbar />
         <div className="pt-28 pb-16 flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-          <div className="w-16 h-16 bg-blue-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-primary mb-4 shadow-sm">
+          <div className="w-16 h-16 bg-primary-50 dark:bg-primary-950/60 rounded-2xl flex items-center justify-center text-primary mb-4 border border-primary-200 dark:border-primary-800 shadow-xs">
             <User className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold font-heading text-text mb-2">Access Your Profile</h1>
           <p className="text-text-secondary text-sm max-w-sm mb-6">
-            Please log in with your KaamWala account to view and manage your profile details.
+            Please log in with your Kaamigo account to view and manage your profile details.
           </p>
           <Link href="/login">
             <Button variant="primary">Log In to Continue</Button>
@@ -247,7 +247,7 @@ export default function ProfilePage() {
                       unoptimized
                     />
                   ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-blue-700 text-white flex items-center justify-center font-bold text-2xl uppercase shadow-md shadow-primary/20">
+                    <div className="w-20 h-20 rounded-2xl bg-primary text-white flex items-center justify-center font-bold text-2xl uppercase shadow-sm">
                       {displayName !== "Not Provided"
                         ? displayName.slice(0, 2)
                         : displayEmail !== "Not Provided"
@@ -299,7 +299,7 @@ export default function ProfilePage() {
           <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700/60">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-primary flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center border border-primary-200 dark:border-primary-800">
                   <User className="w-4 h-4" />
                 </div>
                 <div>

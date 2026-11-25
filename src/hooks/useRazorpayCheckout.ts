@@ -195,7 +195,7 @@ export function useRazorpayCheckout() {
         order_id: order_id,
         amount: orderData.amount || 1000, // 1000 paise (₹10.00)
         currency: orderData.currency || "INR",
-        name: "KaamWala",
+        name: "Kaamigo",
         description: `Unlock Contact - ${options.workerName}`,
         prefill: {
           name: currentUser.displayName || "",

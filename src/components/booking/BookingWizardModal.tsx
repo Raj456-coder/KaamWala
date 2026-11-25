@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -35,10 +36,14 @@ import {
 import {
   getWorkerBookedSlots,
   createOnDemandBooking,
+  getUserFreeBookingsUsed,
+  incrementUserFreeBookings,
 } from "@/services/bookingService";
 import { createRazorpayOrder, openRazorpayModal } from "@/services/paymentService";
 import { formatCurrency, cn } from "@/lib/utils";
 import { Coordinates } from "@/lib/location";
+import LiveBookingMap from "@/components/map/LiveBookingMap";
+import SearchingWorkersRadar from "./SearchingWorkersRadar";
 
 interface BookingWizardModalProps {
   isOpen: boolean;
@@ -67,8 +72,24 @@ export default function BookingWizardModal({
   preselectedWorkerName,
   preselectedWorkerImage,
 }: BookingWizardModalProps) {
-  const { user } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const router = useRouter();
+
+  // SSR-safe mounting indicator for React Portal
+  const [isMounted, setIsMounted] = useState<boolean>(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Lock body scroll while modal is active to prevent scroll-jitter
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
 
   // Wizard Steps: 1: Service/Worker, 2: Date & Time, 3: Location, 4: Confirm, 5: Success
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -95,17 +116,66 @@ export default function BookingWizardModal({
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [isDetectingLocation, setIsDetectingLocation] = useState<boolean>(false);
   const [locationSuccessMsg, setLocationSuccessMsg] = useState<string | null>(null);
+  // Worker assignment state (preselected or chosen on live map)
+  const [assignedWorkerId, setAssignedWorkerId] = useState<string | undefined>(preselectedWorkerId);
+  const [assignedWorkerName, setAssignedWorkerName] = useState<string | undefined>(preselectedWorkerName);
+  const [assignedWorkerImage, setAssignedWorkerImage] = useState<string | undefined>(preselectedWorkerImage);
 
   // Step 4 State: Payment & Processing
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  // Freemium Model State (3 Free Bookings tracking)
+  const [freeBookingsUsed, setFreeBookingsUsed] = useState<number>(() => {
+    return typeof profile?.freeBookingsUsed === "number" ? profile.freeBookingsUsed : 0;
+  });
+  const [isLoadingFreeCount, setIsLoadingFreeCount] = useState<boolean>(false);
 
   // Step 5 State: Created Booking Result & OTP
   const [createdBooking, setCreatedBooking] = useState<{
     id: string;
     otp: string;
     broadcastCount: number;
+    isFree?: boolean;
   } | null>(null);
+
+  // Fetch fresh `freeBookingsUsed` count from Firestore whenever entering Step 4
+  useEffect(() => {
+    if (!isOpen || currentStep !== 4) return;
+
+    let isMounted = true;
+    const fetchFreshFreeCount = async () => {
+      const activeUid = auth?.currentUser?.uid || user?.uid;
+      if (!activeUid) return;
+
+      setIsLoadingFreeCount(true);
+      try {
+        const count = await getUserFreeBookingsUsed(activeUid);
+        if (isMounted) {
+          setFreeBookingsUsed(count);
+        }
+      } catch (err) {
+        console.warn("[BookingWizardModal] Failed to fetch freeBookingsUsed:", err);
+      } finally {
+        if (isMounted) {
+          setIsLoadingFreeCount(false);
+        }
+      }
+    };
+
+    fetchFreshFreeCount();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, currentStep, user?.uid]);
+
+  // Keep state synchronized whenever auth profile updates
+  useEffect(() => {
+    if (typeof profile?.freeBookingsUsed === "number") {
+      setFreeBookingsUsed(profile.freeBookingsUsed);
+    }
+  }, [profile?.freeBookingsUsed]);
 
   // Sync preselected service if passed
   useEffect(() => {
@@ -134,7 +204,7 @@ export default function BookingWizardModal({
   }, [preselectedWorkerId, selectedDate]);
 
   // HTML5 Live Geolocation handler
-  const handleDetectLocation = () => {
+  const handleDetectLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setPaymentError("Geolocation is not supported by your browser.");
       return;
@@ -182,10 +252,17 @@ export default function BookingWizardModal({
       },
       { timeout: 10000, enableHighAccuracy: true }
     );
-  };
+  }, []);
+
+  // Auto-center map on user's HTML5 Geolocation when entering Step 3 (Location Step)
+  useEffect(() => {
+    if (isOpen && currentStep === 3 && !coordinates && !isDetectingLocation) {
+      handleDetectLocation();
+    }
+  }, [isOpen, currentStep, coordinates, isDetectingLocation, handleDetectLocation]);
 
   // Step 4: Confirm & Checkout strictly ₹10 Platform Fee via Razorpay
-  const handlePayPlatformFeeAndBook = async (e?: React.MouseEvent) => {
+  const handlePayPlatformFeeAndBook = useCallback(async (e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -201,7 +278,7 @@ export default function BookingWizardModal({
       setPaymentError("Authentication required: Please log in or register before confirming your booking.");
       try {
         sessionStorage.setItem("pending_booking_redirect", window.location.pathname);
-      } catch {}
+      } catch { }
       router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
@@ -306,9 +383,9 @@ export default function BookingWizardModal({
             const bookingResult = await createOnDemandBooking({
               customerId,
               customerName: currentAuth?.displayName || user?.displayName || user?.email || "Customer",
-              workerId: preselectedWorkerId,
-              workerName: preselectedWorkerName || "On-Demand Broadcast",
-              workerImage: preselectedWorkerImage || "",
+              workerId: assignedWorkerId,
+              workerName: assignedWorkerName || "On-Demand Broadcast",
+              workerImage: assignedWorkerImage || "",
               service: selectedService.name,
               description: `On-demand booking for ${selectedService.name}. Scheduled slot: ${selectedSlot}`,
               date: selectedDate,
@@ -317,7 +394,7 @@ export default function BookingWizardModal({
               landmark: landmark.trim(),
               duration: "1hr",
               coordinates: coordinates || undefined,
-              isBroadcast: !preselectedWorkerId,
+              isBroadcast: !assignedWorkerId,
             });
 
             if (bookingResult.error || !bookingResult.id) {
@@ -351,24 +428,153 @@ export default function BookingWizardModal({
       setPaymentError(`Failed to load payment checkout widget: ${widgetMsg}`);
       setIsProcessing(false);
     }
-  };
+  }, [
+    isProcessing,
+    user,
+    router,
+    address,
+    landmark,
+    selectedService,
+    selectedSlot,
+    selectedDate,
+    assignedWorkerId,
+    assignedWorkerName,
+    assignedWorkerImage,
+    coordinates,
+  ]);
 
-  if (!isOpen) return null;
+  // Step 4: Free Booking Handler (Bypasses Razorpay /api/create-order route)
+  const handleFreeBooking = useCallback(async (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (isProcessing) return;
 
-  return (
+    const activeAuthUser = auth?.currentUser;
+    const effectiveUserId = activeAuthUser?.uid || user?.uid;
+
+    if (!user && !activeAuthUser) {
+      console.warn("[Booking Flow] Auth check failed: user is not logged in.");
+      setPaymentError("Authentication required: Please log in or register before confirming your booking.");
+      try {
+        sessionStorage.setItem("pending_booking_redirect", window.location.pathname);
+      } catch { }
+      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+
+    if (!effectiveUserId) {
+      console.error("[Booking Flow] Auth check failed: effectiveUserId is null or undefined.");
+      setPaymentError("Your user session could not be verified. Please log in again.");
+      router.push("/login");
+      return;
+    }
+
+    if (!address.trim()) {
+      setPaymentError("Please provide your service address before proceeding.");
+      return;
+    }
+
+    setIsProcessing(true);
+    setPaymentError(null);
+
+    try {
+      console.log("[Free Booking Flow] Directly writing booking to Firestore for user:", effectiveUserId);
+      const bookingResult = await createOnDemandBooking({
+        customerId: effectiveUserId,
+        customerName: activeAuthUser?.displayName || user?.displayName || user?.email || "Customer",
+        workerId: assignedWorkerId,
+        workerName: assignedWorkerName || "On-Demand Broadcast",
+        workerImage: assignedWorkerImage || "",
+        service: selectedService.name,
+        description: `On-demand booking for ${selectedService.name}. Scheduled slot: ${selectedSlot} (Free Booking Promo)`,
+        date: selectedDate,
+        time: selectedSlot,
+        address: address.trim(),
+        landmark: landmark.trim(),
+        duration: "1hr",
+        coordinates: coordinates || undefined,
+        isBroadcast: !assignedWorkerId,
+        isFreeBooking: true,
+      });
+
+      if (bookingResult.error || !bookingResult.id) {
+        console.error("[Free Booking Flow Error]:", bookingResult.error);
+        setPaymentError(bookingResult.error || "Failed to record booking in database.");
+        setIsProcessing(false);
+        return;
+      }
+
+      console.log("[Free Booking Flow Success] Saved booking ID:", bookingResult.id, "OTP:", bookingResult.otp);
+
+      // Task 4: Increment `freeBookingsUsed` counter in the user's Firestore document
+      try {
+        await incrementUserFreeBookings(effectiveUserId);
+        setFreeBookingsUsed((prev) => prev + 1);
+        if (refreshProfile) {
+          refreshProfile().catch(() => { });
+        }
+      } catch (incError) {
+        console.warn("[Free Booking Flow] Counter increment warning:", incError);
+      }
+
+      // Step 5: Advance to Success state
+      setCreatedBooking({
+        id: bookingResult.id,
+        otp: bookingResult.otp,
+        broadcastCount: bookingResult.broadcastCount,
+        isFree: true,
+      });
+      setIsProcessing(false);
+      setCurrentStep(5);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error("[Free Booking Flow Exception]:", err);
+      setPaymentError(`Could not confirm free booking: ${errMsg}`);
+      setIsProcessing(false);
+    }
+  }, [
+    isProcessing,
+    user,
+    router,
+    address,
+    landmark,
+    selectedService,
+    selectedSlot,
+    selectedDate,
+    assignedWorkerId,
+    assignedWorkerName,
+    assignedWorkerImage,
+    coordinates,
+    refreshProfile,
+  ]);
+
+  if (!isMounted) return null;
+
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-2xl bg-white dark:bg-slate-850 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-8"
+      {isOpen && (
+        <div
+          className={cn(
+            "fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto",
+            isProcessing && "pointer-events-none select-none"
+          )}
         >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ duration: 0.2 }}
+            className={cn(
+              "relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-gray-200 dark:border-slate-800 overflow-hidden my-8",
+              isProcessing ? "pointer-events-none" : "pointer-events-auto"
+            )}
+          >
           {/* Header Bar */}
-          <div className="flex items-center justify-between p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700">
+          <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-200 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
@@ -431,11 +637,10 @@ export default function BookingWizardModal({
                       key={tier}
                       type="button"
                       onClick={() => setServiceTierFilter(tier)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
-                        serviceTierFilter === tier
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${serviceTierFilter === tier
                           ? "bg-primary text-white shadow-sm"
                           : "bg-surface-alt text-text-secondary hover:text-text"
-                      }`}
+                        }`}
                     >
                       {tier === "all" ? "All Services" : tier.replace("-", " ")}
                     </button>
@@ -452,11 +657,10 @@ export default function BookingWizardModal({
                       <div
                         key={service.id}
                         onClick={() => setSelectedService(service)}
-                        className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                          isSelected
+                        className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${isSelected
                             ? "border-primary bg-primary-50/50 dark:bg-primary-950/40 shadow-sm"
                             : "border-slate-200 dark:border-slate-700 hover:border-primary/40 bg-white dark:bg-slate-800"
-                        }`}
+                          }`}
                       >
                         <div>
                           <p className="font-bold text-sm text-text">{service.name}</p>
@@ -528,11 +732,10 @@ export default function BookingWizardModal({
                         <button
                           type="button"
                           onClick={() => setSelectedDate(todayStr)}
-                          className={`px-4 py-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center gap-1.5 ${
-                            isTodaySelected
+                          className={`px-4 py-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center gap-1.5 ${isTodaySelected
                               ? "border-primary bg-primary text-white shadow-sm"
                               : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-text"
-                          }`}
+                            }`}
                         >
                           <Zap className="w-3.5 h-3.5" />
                           Today (तत्काल / Instant)
@@ -550,11 +753,10 @@ export default function BookingWizardModal({
                         <button
                           type="button"
                           onClick={() => setSelectedDate(tomStr)}
-                          className={`px-4 py-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center gap-1.5 ${
-                            isTomSelected
+                          className={`px-4 py-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center gap-1.5 ${isTomSelected
                               ? "border-primary bg-primary text-white shadow-sm"
                               : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-text"
-                          }`}
+                            }`}
                         >
                           <Calendar className="w-3.5 h-3.5" />
                           Tomorrow (कल)
@@ -597,13 +799,12 @@ export default function BookingWizardModal({
                           type="button"
                           disabled={isBooked}
                           onClick={() => setSelectedSlot(slot)}
-                          className={`p-2.5 rounded-xl text-xs font-semibold border transition-all text-center flex flex-col items-center justify-center gap-1 ${
-                            isBooked
+                          className={`p-2.5 rounded-xl text-xs font-semibold border transition-all text-center flex flex-col items-center justify-center gap-1 ${isBooked
                               ? "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-text-muted/40 cursor-not-allowed line-through"
                               : isSelected
-                              ? "bg-primary text-white border-primary shadow-sm"
-                              : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-text hover:border-primary/50"
-                          }`}
+                                ? "bg-primary text-white border-primary shadow-sm"
+                                : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-text hover:border-primary/50"
+                            }`}
                         >
                           <span>{slot}</span>
                           {isBooked ? (
@@ -675,6 +876,35 @@ export default function BookingWizardModal({
                   >
                     {isDetectingLocation ? "Detecting GPS..." : "Use Live Location"}
                   </Button>
+                </div>
+
+                {/* Live Interactive Map Pinning (Location Selection Only) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-text flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-primary" />
+                      Pin Your Exact Location on Map
+                    </label>
+                    <span className="text-[11px] text-text-muted">
+                      Tap map to move pin
+                    </span>
+                  </div>
+                  <LiveBookingMap
+                    selectedCategory={selectedService.id || selectedService.name}
+                    initialCenter={coordinates || undefined}
+                    radiusKm={5}
+                    height="240px"
+                    showCategoryPicker={false}
+                    enableWorkerSearch={false}
+                    isRadarActive={false}
+                    onLocationChange={(coords, detectedAddr) => {
+                      setCoordinates(coords);
+                      if (detectedAddr) {
+                        setAddress(detectedAddr.slice(0, 90));
+                        setLocationSuccessMsg("Location updated from map pin!");
+                      }
+                    }}
+                  />
                 </div>
 
                 {locationSuccessMsg && (
@@ -797,33 +1027,76 @@ export default function BookingWizardModal({
                   </div>
                 </div>
 
-                {/* Platform Fee Payment Pivot Box */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border-2 border-emerald-500/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                      Amount Payable Now (Razorpay)
-                    </span>
-                    <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                      ₹10.00
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-text-muted mb-3">
-                    Fixed platform booking fee for dispatching and instant matching.
-                  </p>
+                {/* Dynamic Platform Fee / Free Booking Pivot Box */}
+                {freeBookingsUsed < 3 ? (
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-primary-500/10 border-2 border-emerald-500/40 relative overflow-hidden shadow-sm">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                          Platform Fee
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3 text-amber-500" />
+                          Free Booking {freeBookingsUsed + 1} of 3
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-sm line-through text-text-muted">₹10.00</span>
+                        <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                          ₹0.00 <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">FREE</span>
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-text-secondary mb-3">
+                      Freemium Perk: You have <strong>{3 - freeBookingsUsed} free booking{3 - freeBookingsUsed > 1 ? "s" : ""}</strong> remaining! Zero platform fee — no credit card or Razorpay payment required.
+                    </p>
 
-                  {/* Prominent Direct Worker Pay Disclaimer */}
-                  <div className="p-3 bg-white/80 dark:bg-slate-850/90 rounded-xl border border-emerald-500/20 text-xs text-text flex items-start gap-2.5">
-                    <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-bold text-emerald-900 dark:text-emerald-300 mb-0.5">
-                        Direct Worker Payment Notice (सीधा भुगतान)
-                      </p>
-                      <p className="text-text-secondary text-[11px] leading-relaxed">
-                        Pay the worker directly in <strong>cash or UPI</strong> after the job is completed to your satisfaction ({selectedService.hourlyRange}). No labor commission is deducted upfront.
-                      </p>
+                    {/* Prominent Direct Worker Pay Disclaimer */}
+                    <div className="p-3 bg-white/80 dark:bg-slate-850/90 rounded-xl border border-emerald-500/20 text-xs text-text flex items-start gap-2.5">
+                      <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold text-emerald-900 dark:text-emerald-300 mb-0.5">
+                          Direct Worker Payment Notice (सीधा भुगतान)
+                        </p>
+                        <p className="text-text-secondary text-[11px] leading-relaxed">
+                          Pay the worker directly in <strong>cash or UPI</strong> after the job is completed to your satisfaction ({selectedService.hourlyRange}). No labor commission is deducted upfront.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border-2 border-emerald-500/30">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                          Amount Payable Now (Razorpay)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-200 dark:bg-slate-700 text-text-secondary">
+                          Quota Exhausted (3/3 used)
+                        </span>
+                      </div>
+                      <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                        ₹10.00
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-muted mb-3">
+                      Fixed platform booking fee for dispatching and instant matching.
+                    </p>
+
+                    {/* Prominent Direct Worker Pay Disclaimer */}
+                    <div className="p-3 bg-white/80 dark:bg-slate-850/90 rounded-xl border border-emerald-500/20 text-xs text-text flex items-start gap-2.5">
+                      <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold text-emerald-900 dark:text-emerald-300 mb-0.5">
+                          Direct Worker Payment Notice (सीधा भुगतान)
+                        </p>
+                        <p className="text-text-secondary text-[11px] leading-relaxed">
+                          Pay the worker directly in <strong>cash or UPI</strong> after the job is completed to your satisfaction ({selectedService.hourlyRange}). No labor commission is deducted upfront.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {paymentError && (
                   <div className="p-3 bg-danger-50 dark:bg-danger-950/50 border border-danger/30 rounded-xl text-xs text-danger font-medium flex items-center gap-2">
@@ -832,7 +1105,7 @@ export default function BookingWizardModal({
                   </div>
                 )}
 
-                {/* Pay ₹10 & Confirm Button */}
+                {/* Navigation & Confirm Buttons */}
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <Button
                     type="button"
@@ -843,83 +1116,57 @@ export default function BookingWizardModal({
                   >
                     Back
                   </Button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={handlePayPlatformFeeAndBook}
-                    isLoading={isProcessing}
-                    disabled={isProcessing}
-                    leftIcon={<CreditCard className="w-4 h-4" />}
-                  >
-                    {isProcessing ? "Processing ₹10 Payment..." : "Pay ₹10 & Confirm Booking"}
-                  </Button>
+
+                  {freeBookingsUsed < 3 ? (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={handleFreeBooking}
+                      isLoading={isProcessing}
+                      disabled={isProcessing || isLoadingFreeCount}
+                      leftIcon={<Sparkles className="w-4 h-4 text-amber-300" />}
+                      className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold shadow-lg shadow-emerald-500/20"
+                    >
+                      {isProcessing ? "Confirming Free Booking..." : "Book Now (Free)"}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={handlePayPlatformFeeAndBook}
+                      isLoading={isProcessing}
+                      disabled={isProcessing}
+                      leftIcon={<CreditCard className="w-4 h-4" />}
+                    >
+                      {isProcessing ? "Processing ₹10 Payment..." : "Pay ₹10 & Confirm Booking"}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
 
-            {/* ================= STEP 5: SUCCESS & 4-DIGIT OTP ================= */}
+            {/* ================= STEP 5: POST-BOOKING RADAR MATCHMAKING SCREEN ================= */}
             {currentStep === 5 && createdBooking && (
-              <div className="text-center py-4 space-y-5">
-                <div className="w-16 h-16 rounded-full bg-success-50 dark:bg-success-950/60 border-2 border-success text-success flex items-center justify-center mx-auto shadow-lg shadow-success/20 animate-bounce">
-                  <CheckCircle2 className="w-9 h-9" />
-                </div>
-
-                <div>
-                  <h3 className="text-2xl font-black font-heading text-text">
-                    Booking Confirmed! • बुकिंग सफल
-                  </h3>
-                  <p className="text-xs sm:text-sm text-text-secondary mt-1">
-                    Platform fee ₹10 verified. Your request has been broadcasted to verified workers within 5km!
-                  </p>
-                </div>
-
-                {/* 4-Digit OTP Display Box */}
-                <div className="p-5 rounded-3xl bg-gradient-to-tr from-primary-50 to-primary-100/60 dark:from-slate-900 dark:to-primary-950/50 border-2 border-primary/30 max-w-sm mx-auto shadow-md">
-                  <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                    Your 4-Digit Job Start OTP
-                  </p>
-                  <div className="text-4xl font-black tracking-widest text-text font-mono my-2 py-2 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-primary/20 shadow-inner inline-block">
-                    {createdBooking.otp}
-                  </div>
-                  <p className="text-[11px] text-text-muted mt-2">
-                    Share this 4-digit code with your worker only after they arrive at your location to begin service.
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-text-secondary max-w-sm mx-auto">
-                  <p className="font-semibold text-text mb-0.5">10-Minute Free Cancellation Window</p>
-                  <p className="text-[11px]">
-                    Cancel within 10 minutes to receive an instant ₹5 refund credited to your KaamWala Wallet.
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => {
-                      onClose();
-                      router.push(`/bookings/${createdBooking.id}`);
-                    }}
-                  >
-                    View Booking Status & Timer
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      onClose();
-                      router.push("/customer-dashboard");
-                    }}
-                  >
-                    Go to Dashboard
-                  </Button>
-                </div>
-              </div>
+              <SearchingWorkersRadar
+                bookingId={createdBooking.id}
+                otp={createdBooking.otp}
+                serviceCategory={selectedService.id || selectedService.name}
+                serviceName={selectedService.name}
+                coordinates={coordinates || { latitude: 27.4924, longitude: 77.6737 }}
+                address={address || "Mathura, UP"}
+                isFree={createdBooking.isFree}
+                onClose={onClose}
+                onViewBooking={(id) => {
+                  onClose();
+                  router.push(`/bookings/${id}`);
+                }}
+              />
             )}
           </div>
         </motion.div>
       </div>
-    </AnimatePresence>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 }

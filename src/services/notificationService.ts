@@ -44,8 +44,8 @@ export async function createNotification(
 export async function getNotifications(
   userId: string
 ): Promise<{ notifications: NotificationDoc[]; error: string | null }> {
-  if (!db) {
-    return { notifications: [], error: "Firestore is not available." };
+  if (!db || !userId) {
+    return { notifications: [], error: !db ? "Firestore is not available." : null };
   }
 
   try {
@@ -56,16 +56,58 @@ export async function getNotifications(
       limit(50)
     );
     const snapshot = await getDocs(q);
-    const notifications = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...(doc.data() as Omit<NotificationDoc, "id">),
-    }));
+    const notifications = snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      let createdAt = data.createdAt;
+      if (createdAt && typeof createdAt.toDate === "function") {
+        createdAt = createdAt.toDate();
+      } else if (createdAt && !(createdAt instanceof Date)) {
+        createdAt = new Date(createdAt);
+      }
+      return {
+        id: docSnap.id,
+        ...data,
+        createdAt: createdAt || new Date(),
+      } as NotificationDoc;
+    });
     return { notifications, error: null };
   } catch (error: unknown) {
-    return {
-      notifications: [],
-      error: (error as Error).message || "Failed to fetch notifications.",
-    };
+    // Fallback: If composite index (recipientId + createdAt) is missing, fetch by recipientId alone and sort in memory
+    try {
+      const fallbackQ = query(
+        collection(db, "notifications"),
+        where("recipientId", "==", userId),
+        limit(50)
+      );
+      const fallbackSnap = await getDocs(fallbackQ);
+      const notifications = fallbackSnap.docs.map((docSnap) => {
+        const data = docSnap.data();
+        let createdAt = data.createdAt;
+        if (createdAt && typeof createdAt.toDate === "function") {
+          createdAt = createdAt.toDate();
+        } else if (createdAt && !(createdAt instanceof Date)) {
+          createdAt = new Date(createdAt);
+        }
+        return {
+          id: docSnap.id,
+          ...data,
+          createdAt: createdAt || new Date(),
+        } as NotificationDoc;
+      });
+
+      notifications.sort((a, b) => {
+        const timeA = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
+        const timeB = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
+        return timeB - timeA;
+      });
+
+      return { notifications, error: null };
+    } catch (fallbackError: unknown) {
+      return {
+        notifications: [],
+        error: (fallbackError as Error).message || (error as Error).message || "Failed to fetch notifications.",
+      };
+    }
   }
 }
 

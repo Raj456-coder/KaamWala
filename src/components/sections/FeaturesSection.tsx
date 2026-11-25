@@ -23,8 +23,8 @@ export default function FeaturesSection() {
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-text mb-4">
             Why Choose{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
-              KaamWala
+            <span className="text-primary">
+              Kaamigo
             </span>
           </h2>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -33,23 +33,23 @@ export default function FeaturesSection() {
           </p>
         </motion.div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {FEATURES.map((feature, index) => (
             <motion.div
               key={feature.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 15 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="group relative bg-surface dark:bg-slate-800 rounded-3xl p-8 border border-slate-200 dark:border-slate-700 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 transition-all duration-300"
+              transition={{ delay: index * 0.08 }}
+              className="group relative bg-white dark:bg-slate-900 rounded-xl p-6 border border-gray-200 dark:border-slate-800 hover:border-primary/50 hover:shadow-sm transition-all duration-200"
             >
-              <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary-600 rounded-2xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform shadow-lg shadow-primary/25">
-                {iconMap[feature.icon] || <Shield className="w-8 h-8" />}
+              <div className="w-12 h-12 bg-primary-50 dark:bg-primary-950/60 text-primary border border-primary-200 dark:border-primary-800 rounded-lg flex items-center justify-center mb-5">
+                {iconMap[feature.icon] || <Shield className="w-6 h-6" />}
               </div>
-              <h3 className="text-xl font-bold text-text mb-3">
+              <h3 className="text-lg font-bold text-text mb-2">
                 {feature.title}
               </h3>
-              <p className="text-text-secondary leading-relaxed">
+              <p className="text-sm text-text-secondary leading-relaxed">
                 {feature.description}
               </p>
             </motion.div>

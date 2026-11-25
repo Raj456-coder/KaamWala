@@ -320,45 +320,48 @@ export default function WorkerCard({ worker, index = 0, onViewProfile }: WorkerC
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 transition-all duration-300 overflow-hidden group"
+      transition={{ delay: index * 0.04 }}
+      className={cn(
+        "bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xs overflow-hidden group transition-all duration-200",
+        !isBookingModalOpen && !showContactModal && "hover:border-primary/50 hover:shadow-md"
+      )}
     >
-      <div className="relative p-6">
+      <div className="relative p-5">
         {!worker.isAvailable && (
-          <div className="absolute inset-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm z-10 flex items-center justify-center">
+          <div className="absolute inset-0 bg-white/90 dark:bg-slate-900/90 z-10 flex items-center justify-center">
             <Badge variant="warning" size="md">Currently Busy</Badge>
           </div>
         )}
 
-        <div className="flex items-start gap-4">
+        <div className="flex items-start gap-3.5">
           <div className="relative flex-shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center text-slate-500 dark:text-slate-400 text-xl font-bold overflow-hidden">
+            <div className="w-14 h-14 rounded-xl bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-300 text-lg font-bold overflow-hidden">
               {worker.name.split(" ").map((n) => n[0]).join("")}
             </div>
             {worker.isVerified && (
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-success rounded-full flex items-center justify-center border-2 border-white dark:border-slate-800">
-                <CheckCircle2 className="w-3.5 h-3.5 text-white" fill="white" />
+              <div className="absolute -bottom-1 -right-1 w-4.5 h-4.5 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900">
+                <CheckCircle2 className="w-3 h-3 text-white" fill="white" />
               </div>
             )}
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-text truncate">{worker.name}</h3>
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <h3 className="font-semibold text-text text-base truncate">{worker.name}</h3>
               {worker.isVerified && <Badge variant="success" size="sm">Verified</Badge>}
             </div>
-            <p className="text-sm text-primary font-medium mb-2">{worker.category}</p>
-            <div className="flex items-center gap-4 text-sm text-text-secondary">
+            <p className="text-xs text-primary font-semibold mb-2">{worker.category}</p>
+            <div className="flex items-center gap-3 text-xs text-text-secondary">
               <div className="flex items-center gap-1">
-                <Star className="w-4 h-4 text-warning fill-warning" />
-                <span className="font-medium text-text">{worker.rating}</span>
-                <span>({worker.reviewCount})</span>
+                <Star className="w-3.5 h-3.5 text-warning fill-warning" />
+                <span className="font-bold text-text">{worker.rating}</span>
+                <span className="text-text-muted">({worker.reviewCount})</span>
               </div>
               <div className="flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>{worker.distance}</span>
+                <MapPin className="w-3.5 h-3.5 text-text-muted" />
+                <span className="truncate">{worker.distance}</span>
               </div>
             </div>
           </div>
@@ -368,60 +371,60 @@ export default function WorkerCard({ worker, index = 0, onViewProfile }: WorkerC
               onClick={handleToggleSave}
               disabled={isSaving}
               className={cn(
-                "p-2 rounded-full transition-colors",
+                "p-1.5 rounded-lg border border-gray-100 dark:border-slate-800 transition-colors",
                 isSaved
-                  ? "text-danger bg-danger/10"
-                  : "text-text-muted hover:text-danger hover:bg-danger/5"
+                  ? "text-danger bg-danger/10 border-danger/20"
+                  : "text-text-muted hover:text-danger hover:bg-gray-50 dark:hover:bg-slate-800"
               )}
               aria-label={isSaved ? "Remove from saved" : "Save worker"}
             >
-              <Heart className={cn("w-5 h-5", isSaved && "fill-current")} />
+              <Heart className={cn("w-4 h-4", isSaved && "fill-current")} />
             </button>
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3.5 flex flex-wrap gap-1.5">
           {worker.skills.slice(0, 3).map((skill) => (
-            <span key={skill} className="px-3 py-1 bg-primary-50 dark:bg-primary-950 text-primary text-xs font-medium rounded-full">
+            <span key={skill} className="px-2 py-0.5 bg-gray-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700 text-xs font-medium rounded-md">
               {skill}
             </span>
           ))}
         </div>
 
-        <div className="mt-4 flex items-center gap-4 text-sm text-text-secondary">
+        <div className="mt-3 flex items-center gap-4 text-xs text-text-secondary">
           <div className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-3.5 h-3.5 text-text-muted" />
             <span>{worker.experience} yrs exp</span>
           </div>
           <div className="flex items-center gap-1">
-            <Languages className="w-3.5 h-3.5" />
+            <Languages className="w-3.5 h-3.5 text-text-muted" />
             <span>{worker.languages.slice(0, 2).join(", ")}</span>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-700">
+        <div className="mt-3.5 flex items-center justify-between pt-3.5 border-t border-gray-100 dark:border-slate-800">
           <div>
-            <p className="text-xs text-text-muted">Starting Price</p>
-            <p className="font-bold text-primary text-lg">
-              {formatCurrency(worker.hourlyRate)}<span className="text-sm font-normal text-text-muted">/hr</span>
+            <p className="text-[11px] text-text-muted font-medium">Starting Rate</p>
+            <p className="font-bold text-primary text-base">
+              {formatCurrency(worker.hourlyRate)}<span className="text-xs font-normal text-text-muted">/hr</span>
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-text-muted">Location</p>
-            <p className="font-medium text-text text-sm line-clamp-1">{worker.location}</p>
+            <p className="text-[11px] text-text-muted font-medium">Location</p>
+            <p className="font-medium text-text text-xs line-clamp-1">{worker.location}</p>
           </div>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-3.5 space-y-2">
           <Button
             type="button"
             variant="primary"
             size="sm"
-            className="w-full font-bold shadow-md shadow-primary/20 bg-gradient-to-r from-primary to-accent hover:opacity-95 text-xs py-2.5"
-            leftIcon={<Calendar className="w-4 h-4" />}
+            className="w-full font-semibold shadow-xs text-xs py-2"
+            leftIcon={<Calendar className="w-3.5 h-3.5" />}
             onClick={() => setIsBookingModalOpen(true)}
           >
-            Book {worker.name.split(" ")[0]} • ₹10 Booking
+            Book {worker.name.split(" ")[0]} • ₹10 Platform Fee
           </Button>
 
           <div className="flex gap-2">
@@ -447,7 +450,7 @@ export default function WorkerCard({ worker, index = 0, onViewProfile }: WorkerC
             >
               {contactPhase === "checking" ? "Checking..." : isUnlocked ? "WhatsApp" : "WhatsApp"}
             </Button>
-            <Button type="button" variant="ghost" size="sm" className="flex-1 text-xs" onClick={handleViewProfile}>
+            <Button type="button" variant="ghost" size="sm" className="px-2 text-xs" onClick={handleViewProfile}>
               Profile
             </Button>
           </div>

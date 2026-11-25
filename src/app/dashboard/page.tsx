@@ -25,7 +25,7 @@ import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
-import Loader from "@/components/ui/Loader";
+import { DashboardSkeleton } from "@/components/ui/LoadingSkeleton";
 import BookingStatusBadge from "@/components/booking/BookingStatusBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserProfile } from "@/services/authService";
@@ -123,9 +123,7 @@ export default function DashboardPage() {
     return (
       <main className="min-h-screen bg-surface">
         <Navbar />
-        <div className="pt-28 pb-16 flex flex-col items-center justify-center min-h-[60vh]">
-          <Loader size="lg" text="Loading your dashboard..." />
-        </div>
+        <DashboardSkeleton />
         <Footer />
       </main>
     );
@@ -137,12 +135,12 @@ export default function DashboardPage() {
       <main className="min-h-screen bg-surface">
         <Navbar />
         <div className="pt-28 pb-16 flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-          <div className="w-16 h-16 bg-blue-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-primary mb-4 shadow-sm">
+          <div className="w-16 h-16 bg-primary-50 dark:bg-primary-950/60 rounded-2xl flex items-center justify-center text-primary mb-4 border border-primary-200 dark:border-primary-800 shadow-xs">
             <Briefcase className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold font-heading text-text mb-2">Access Your Dashboard</h1>
           <p className="text-text-secondary text-sm max-w-sm mb-6">
-            Please log in with your KaamWala account to view and manage your dashboard.
+            Please log in with your Kaamigo account to view and manage your dashboard.
           </p>
           <Link href="/login">
             <Button variant="primary">Log In to Continue</Button>
@@ -175,7 +173,7 @@ export default function DashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/70 text-primary border border-blue-200 dark:border-blue-900">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-primary-50 dark:bg-primary-950/70 text-primary border border-primary-200 dark:border-primary-800">
                   {customerRole} ACCOUNT
                 </span>
                 <span className="text-xs text-text-muted">Welcome back</span>
@@ -227,7 +225,7 @@ export default function DashboardPage() {
                 <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                   Active Bookings
                 </span>
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-primary flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-950/70 text-primary flex items-center justify-center border border-primary-200 dark:border-primary-800">
                   <Clock className="w-4 h-4" />
                 </div>
               </div>
@@ -337,7 +335,7 @@ export default function DashboardPage() {
           <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700/60">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-primary flex items-center justify-center font-bold">
+                <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-950 text-primary flex items-center justify-center font-bold border border-primary-200 dark:border-primary-800">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>

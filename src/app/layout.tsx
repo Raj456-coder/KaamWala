@@ -15,13 +15,13 @@ import "@fontsource/poppins/800.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kamigo.in"),
   title: {
-    default: "KaamWala - Find Trusted Local Workers Near You",
-    template: "%s | KaamWala",
+    default: "Kaamigo - Local Services On-Demand",
+    template: "%s | Kaamigo",
   },
   description:
-    "India's trusted platform to instantly find verified local workers - electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.",
+    "Kaamigo is India's trusted platform to instantly find verified local workers on-demand - electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.",
   manifest: "/manifest.json",
   icons: [
     { rel: "icon", url: "/favicon.ico" },
@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     { rel: "apple-touch-icon", url: "/apple-touch-icon.png", sizes: "180x180" },
   ],
   openGraph: {
-    title: "KaamWala - Find Trusted Local Workers Near You",
+    title: "Kaamigo - Local Services On-Demand",
     description:
-      "India's trusted platform to instantly find verified local workers - electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.",
+      "Kaamigo is India's trusted platform to instantly find verified local workers on-demand - electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
     type: "website",
   },
@@ -41,7 +41,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#3b82f6",
+  themeColor: "#F97316",
 };
 
 export default function RootLayout({
@@ -58,7 +58,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(sessionStorage.getItem('kaamwala_splash_shown')&&!window.location.search.includes('splash=true')){document.documentElement.classList.add('splash-hidden');}}catch(e){}})();`,
+            __html: `(function(){try{if(sessionStorage.getItem('kamigo_splash_shown')&&!window.location.search.includes('splash=true')){document.documentElement.classList.add('splash-hidden');}}catch(e){}})();`,
           }}
         />
       </head>

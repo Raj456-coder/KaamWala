@@ -1,4 +1,4 @@
-# KaamWala — Production Checklist
+# Kaamigo — Production Checklist
 
 Use this checklist before going live.
 

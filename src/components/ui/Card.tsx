@@ -25,9 +25,9 @@ export default function Card({
   return (
     <div
       className={cn(
-        "bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-300",
+        "bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xs transition-all duration-200",
         hover &&
-          "hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 hover:border-primary/20",
+          "hover:border-primary/50 hover:shadow-md",
         paddingClasses[padding],
         className
       )}

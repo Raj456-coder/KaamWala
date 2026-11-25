@@ -105,7 +105,20 @@ const PAGE_SIZE = 12;
 export default function SearchPage() {
   const { location, status, error: locationError, detectLocation } = useLocation();
   const { user } = useAuth();
-  const [filters, setFilters] = useState<SearchFilters>(initialFilters);
+  const [filters, setFilters] = useState<SearchFilters>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const cat = params.get("category");
+        if (cat) {
+          return { ...initialFilters, category: cat };
+        }
+      } catch {
+        // SSR safe fallback
+      }
+    }
+    return initialFilters;
+  });
   const [allWorkers, setAllWorkers] = useState<WorkerProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -114,7 +127,7 @@ export default function SearchPage() {
   const [searchHistory, setSearchHistory] = useState<string[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("kaamwalaSearchHistory");
+        const saved = localStorage.getItem("kamigoSearchHistory");
         return saved ? JSON.parse(saved) : [];
       } catch {
         return [];
@@ -122,7 +135,15 @@ export default function SearchPage() {
     }
     return [];
   });
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [activeFilters, setActiveFilters] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("category")) return ["Category"];
+      } catch {}
+    }
+    return [];
+  });
   const [rankedResults, setRankedResults] = useState<RankedWorker[]>([]);
   const [usingAiSearch, setUsingAiSearch] = useState(false);
   const [useNearby, setUseNearby] = useState(false);
@@ -137,15 +158,13 @@ export default function SearchPage() {
   const [aiReplyMessage, setAiReplyMessage] = useState<string | null>(null);
   const [clarificationOptions, setClarificationOptions] = useState<ClarificationOption[] | null>(null);
 
+  const [hasFetched, setHasFetched] = useState(false);
   const cursorRef = useRef<QueryDocumentSnapshot | null>(null);
-  const isFetchingRef = useRef(false);
 
   const locLatitude = location?.latitude;
   const locLongitude = location?.longitude;
 
   const fetchWorkers = useCallback(async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
     setLoading(true);
     setSearchError(null);
     cursorRef.current = null;
@@ -178,7 +197,7 @@ export default function SearchPage() {
         return;
       }
 
-      const { workers, lastDoc, error } = await searchWorkers({
+      let { workers, lastDoc, error } = await searchWorkers({
         limit: 100,
         sortBy: filters.sortBy || "rating",
         verifiedOnly: filters.verifiedOnly,
@@ -186,6 +205,22 @@ export default function SearchPage() {
         minRating: filters.minRating,
         isAvailable: filters.availability,
       });
+
+      // If Firestore client is still initializing on mount, retry once after a short delay
+      if (error === "Firestore is not available.") {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const retryResult = await searchWorkers({
+          limit: 100,
+          sortBy: filters.sortBy || "rating",
+          verifiedOnly: filters.verifiedOnly,
+          category: filters.category,
+          minRating: filters.minRating,
+          isAvailable: filters.availability,
+        });
+        workers = retryResult.workers;
+        lastDoc = retryResult.lastDoc;
+        error = retryResult.error;
+      }
 
       if (!error && workers.length > 0) {
         const profiles = mapWorkerDocsToProfiles(workers);
@@ -197,7 +232,7 @@ export default function SearchPage() {
       }
     } finally {
       setLoading(false);
-      isFetchingRef.current = false;
+      setHasFetched(true);
     }
   }, [
     useNearby,
@@ -291,10 +326,10 @@ export default function SearchPage() {
       if (!searchHistory.includes(query)) {
         const newHistory = [query, ...searchHistory.slice(0, 4)];
         setSearchHistory(newHistory);
-        localStorage.setItem("kaamwalaSearchHistory", JSON.stringify(newHistory));
+        localStorage.setItem("kamigoSearchHistory", JSON.stringify(newHistory));
 
         if (user?.uid) {
-          persistSearchToFirestore(user.uid, query, result.workers.length).catch(() => {});
+          persistSearchToFirestore(user.uid, query, result.workers.length).catch(() => { });
         }
       }
 
@@ -304,7 +339,7 @@ export default function SearchPage() {
         resultCount: result.workers.length,
       });
     } catch {
-      setSearchError("AI search encountered an issue. Showing all available workers.");
+      setSearchError("Search encountered an issue. Showing all available workers.");
       setUsingAiSearch(false);
       setRankedResults([]);
       trackSearchEvent({
@@ -565,7 +600,7 @@ export default function SearchPage() {
                 <SearchFiltersPanel
                   filters={filters}
                   onFilterChange={setFilters}
-                  onSearch={() => {}}
+                  onSearch={() => { }}
                   onClear={handleClear}
                 />
               </div>
@@ -573,8 +608,15 @@ export default function SearchPage() {
 
             <div className="lg:col-span-3">
               <div className="mb-6 flex items-center justify-between">
-                <p className="text-text-secondary">
-                  {aiSummary || `Showing <span className="font-semibold text-text">${paginatedWorkers.length}</span> of <span className="font-semibold text-text">${displayWorkers.length}</span> workers`}
+                <p className="text-text-secondary text-sm">
+                  {aiSummary ? (
+                    aiSummary
+                  ) : (
+                    <>
+                      Showing <span className="font-semibold text-text">{paginatedWorkers.length}</span> of{" "}
+                      <span className="font-semibold text-text">{displayWorkers.length}</span> verified workers
+                    </>
+                  )}
                 </p>
                 {filters.keyword && (
                   <button
@@ -592,7 +634,16 @@ export default function SearchPage() {
                     <WorkerCardSkeleton key={i} />
                   ))}
                 </div>
-              ) : paginatedWorkers.length === 0 ? (
+              ) : searchError && allWorkers.length === 0 ? (
+                <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-8 max-w-xl mx-auto">
+                  <AlertCircle className="w-16 h-16 text-danger mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-text mb-2">Unable to load workers</h3>
+                  <p className="text-text-secondary mb-6 max-w-md mx-auto">{searchError}</p>
+                  <Button variant="primary" onClick={() => void fetchWorkers()}>
+                    Retry Search
+                  </Button>
+                </div>
+              ) : hasFetched && paginatedWorkers.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -648,9 +699,9 @@ export default function SearchPage() {
                             <motion.div
                               initial={{ opacity: 0, scale: 0 }}
                               animate={{ opacity: 1, scale: 1 }}
-                              className="absolute -top-2 -right-2 z-10 bg-gradient-to-r from-warning to-orange-400 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1"
+                              className="absolute -top-2 -right-2 z-10 bg-primary text-white text-xs font-semibold px-2.5 py-0.5 rounded-md shadow-xs flex items-center gap-1 border border-primary-600"
                             >
-                              <Star className="w-3 h-3" />
+                              <Star className="w-3 h-3 fill-current" />
                               Best Match
                             </motion.div>
                           )}

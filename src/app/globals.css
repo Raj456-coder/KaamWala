@@ -1,62 +1,63 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @theme inline {
-  --color-primary: #2563EB;
-  --color-primary-50: #EFF6FF;
-  --color-primary-100: #DBEAFE;
-  --color-primary-200: #BFDBFE;
-  --color-primary-300: #93C5FD;
-  --color-primary-400: #60A5FA;
-  --color-primary-500: #3B82F6;
-  --color-primary-600: #2563EB;
-  --color-primary-700: #1D4ED8;
-  --color-primary-800: #1E40AF;
-  --color-primary-900: #1E3A8A;
-  --color-primary-950: #172554;
+  --color-primary: #F97316;
+  --color-primary-50: #FFF7ED;
+  --color-primary-100: #FFEDD5;
+  --color-primary-200: #FED7AA;
+  --color-primary-300: #FDBA74;
+  --color-primary-400: #FB923C;
+  --color-primary-500: #F97316;
+  --color-primary-600: #EA580C;
+  --color-primary-700: #C2410C;
+  --color-primary-800: #9A3412;
+  --color-primary-900: #7C2D12;
+  --color-primary-950: #431407;
 
-  --color-secondary: #F97316;
-  --color-secondary-50: #FFF7ED;
-  --color-secondary-100: #FFEDD5;
-  --color-secondary-200: #FED7AA;
-  --color-secondary-300: #FDBA74;
-  --color-secondary-400: #FB923C;
-  --color-secondary-500: #F97316;
-  --color-secondary-600: #EA580C;
-  --color-secondary-700: #C2410C;
-  --color-secondary-800: #9A3412;
-  --color-secondary-900: #7C2D12;
+  --color-secondary: #0F172A;
+  --color-secondary-50: #F8FAFC;
+  --color-secondary-100: #F1F5F9;
+  --color-secondary-200: #E2E8F0;
+  --color-secondary-300: #CBD5E1;
+  --color-secondary-400: #94A3B8;
+  --color-secondary-500: #64748B;
+  --color-secondary-600: #475569;
+  --color-secondary-700: #334155;
+  --color-secondary-800: #1E293B;
+  --color-secondary-900: #0F172A;
 
-  --color-success: #22C55E;
+  --color-success: #16A34A;
   --color-success-50: #F0FDF4;
   --color-success-100: #DCFCE7;
   --color-success-500: #22C55E;
   --color-success-600: #16A34A;
 
-  --color-warning: #F59E0B;
+  --color-warning: #D97706;
   --color-warning-50: #FFFBEB;
   --color-warning-100: #FEF3C7;
   --color-warning-500: #F59E0B;
   --color-warning-600: #D97706;
 
-  --color-danger: #EF4444;
+  --color-danger: #DC2626;
   --color-danger-50: #FEF2F2;
   --color-danger-100: #FEE2E2;
   --color-danger-500: #EF4444;
   --color-danger-600: #DC2626;
 
-  --color-text: #111827;
-  --color-text-secondary: #6B7280;
-  --color-text-muted: #9CA3AF;
+  --color-text: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94A3B8;
 
   --color-background: #FFFFFF;
   --color-surface: #F9FAFB;
   --color-surface-alt: #F3F4F6;
 
-  --radius-base: 16px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-base: 10px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -68,11 +69,11 @@
 @layer base {
   :root {
     --background: #FFFFFF;
-    --foreground: #111827;
+    --foreground: #0F172A;
   }
 
   .dark {
-    --background: #0F172A;
+    --background: #090D16;
     --foreground: #F8FAFC;
   }
 
@@ -139,6 +140,6 @@
 }
 
 /* Prevent flash of splash screen if already seen in current browser session */
-html.splash-hidden #kaamwala-splash-screen {
+html.splash-hidden #kamigo-splash-screen {
   display: none !important;
 }

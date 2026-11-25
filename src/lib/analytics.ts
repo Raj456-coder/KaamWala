@@ -7,7 +7,7 @@ export interface SearchAnalyticsEvent {
   userId?: string;
 }
 
-const EVENT_STORAGE_KEY = "kaamwala_search_analytics";
+const EVENT_STORAGE_KEY = "kamigo_search_analytics";
 const MAX_STORED_EVENTS = 50;
 
 export function trackSearchEvent(event: Omit<SearchAnalyticsEvent, "timestamp">) {

@@ -108,7 +108,7 @@ export const CUSTOMER_MEMBERSHIP_PLANS = [
     duration: "per month",
     features: [
       "Priority worker discovery",
-      "Enhanced AI recommendations",
+      "Smart priority recommendations",
       "Faster booking experience",
       "Priority customer support",
       "Exclusive membership offers",

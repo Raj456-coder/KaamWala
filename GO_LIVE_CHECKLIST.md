@@ -1,4 +1,4 @@
-# KaamWala — Go-Live Checklist
+# Kaamigo — Go-Live Checklist
 
 Use this checklist before and during production deployment.
 

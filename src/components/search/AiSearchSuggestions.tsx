@@ -54,10 +54,10 @@ export default function AiSearchSuggestions({ query, onSuggestionClick }: AiSear
       className="space-y-3"
     >
       {parsed && (parsed.category || parsed.skill || parsed.timePreference || parsed.location) && (
-        <div className="bg-surface dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+        <div className="bg-gray-50 dark:bg-slate-900 rounded-lg p-3.5 border border-gray-200 dark:border-slate-800">
           <div className="flex items-center gap-2 mb-2">
             <Lightbulb className="w-4 h-4 text-warning" />
-            <span className="text-sm font-medium text-text">AI Analysis</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-text">Search Summary</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {parsed.category && (

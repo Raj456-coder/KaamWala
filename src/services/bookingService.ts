@@ -9,12 +9,21 @@ import {
   where,
   updateDoc,
   increment,
+  runTransaction,
+  onSnapshot,
+  Unsubscribe,
+  limit,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { BookingDoc, ReviewDoc, WorkerDoc, WorkerScheduleDoc } from "@/types/firestore";
 import { sanitizeForFirestore } from "@/lib/utils";
 import { createNotification } from "./notificationService";
-import { Coordinates, haversineDistance } from "@/lib/location";
+import {
+  Coordinates,
+  haversineDistance,
+  getGeohashBounds,
+  calculateDistanceKm,
+} from "@/lib/location";
 
 export async function createBooking(
   booking: Omit<BookingDoc, "id" | "createdAt" | "updatedAt">
@@ -387,8 +396,213 @@ export async function bookWorkerScheduleSlot(
   }
 }
 
+export interface MatchedWorkerInRadius {
+  id: string;
+  worker: WorkerDoc;
+  distanceKm: number;
+}
+
 /**
- * Creates an On-Demand Aggregator booking with ₹10 platform fee, 4-digit OTP,
+ * Task 2: Radius Broadcast Query
+ * Queries online workers within a given radius (default: 5km) matching the requested service category.
+ * Calculates geohash boundaries for the customer coordinates using geofire-common, queries Firestore,
+ * and eliminates bounding-box false positives using exact distance calculation.
+ */
+export async function queryWorkersInRadius(
+  center: Coordinates,
+  serviceCategory?: string,
+  radiusInKm: number = 5
+): Promise<{ workers: MatchedWorkerInRadius[]; error: string | null }> {
+  if (!db) return { workers: [], error: "Firestore is not available." };
+
+  try {
+    const firestore = db;
+    const bounds = getGeohashBounds(center, radiusInKm);
+    const matchedMap = new Map<string, MatchedWorkerInRadius>();
+
+    // 1. Query Firestore for each geohash bounding interval
+    const queries = bounds.map(([startHash, endHash]) => {
+      const q = query(
+        collection(firestore, "workers"),
+        where("geohash", ">=", startHash),
+        where("geohash", "<=", endHash)
+      );
+      return getDocs(q);
+    });
+
+    const snapshots = await Promise.all(queries);
+
+    for (const snap of snapshots) {
+      for (const docSnap of snap.docs) {
+        const worker = docSnap.data() as WorkerDoc;
+        const workerId = docSnap.id;
+
+        if (matchedMap.has(workerId)) continue;
+
+        // Verify worker is online & not suspended
+        if (worker.isAvailable === false || worker.verificationStatus === "suspended") {
+          continue;
+        }
+
+        // Match service category or profession or skills
+        if (serviceCategory) {
+          const cat = serviceCategory.toLowerCase();
+          const pInfo = worker.professionalInfo;
+          const matches =
+            pInfo?.category?.toLowerCase().includes(cat) ||
+            pInfo?.profession?.toLowerCase().includes(cat) ||
+            pInfo?.skills?.some((s) => s.toLowerCase().includes(cat));
+
+          if (!matches) continue;
+        }
+
+        const lat = worker.lat ?? worker.serviceArea?.latitude ?? worker.serviceArea?.lat;
+        const lng = worker.lng ?? worker.serviceArea?.longitude ?? worker.serviceArea?.lng;
+
+        if (lat !== undefined && lng !== undefined) {
+          const dist = calculateDistanceKm(center, { latitude: lat, longitude: lng });
+          // Filter exact circle radius to eliminate square bounding box corner false positives
+          if (dist <= radiusInKm) {
+            matchedMap.set(workerId, {
+              id: workerId,
+              worker,
+              distanceKm: Math.round(dist * 10) / 10,
+            });
+          }
+        }
+      }
+    }
+
+    // Fallback: If 0 workers found via geohash query bounds (e.g. legacy/un-geohashed workers in dev),
+    // query active workers and calculate distances to ensure demo and edge cases never fail
+    if (matchedMap.size === 0) {
+      try {
+        const allWorkersSnap = await getDocs(
+          query(collection(db, "workers"), limit(100))
+        );
+        for (const docSnap of allWorkersSnap.docs) {
+          const worker = docSnap.data() as WorkerDoc;
+          const workerId = docSnap.id;
+          if (worker.isAvailable === false || worker.verificationStatus === "suspended") continue;
+
+          if (serviceCategory) {
+            const cat = serviceCategory.toLowerCase();
+            const pInfo = worker.professionalInfo;
+            const matches =
+              pInfo?.category?.toLowerCase().includes(cat) ||
+              pInfo?.profession?.toLowerCase().includes(cat) ||
+              pInfo?.skills?.some((s) => s.toLowerCase().includes(cat));
+            if (!matches) continue;
+          }
+
+          const lat = worker.lat ?? worker.serviceArea?.latitude ?? worker.serviceArea?.lat;
+          const lng = worker.lng ?? worker.serviceArea?.longitude ?? worker.serviceArea?.lng;
+          if (lat !== undefined && lng !== undefined) {
+            const dist = calculateDistanceKm(center, { latitude: lat, longitude: lng });
+            if (dist <= radiusInKm) {
+              matchedMap.set(workerId, {
+                id: workerId,
+                worker,
+                distanceKm: Math.round(dist * 10) / 10,
+              });
+            }
+          }
+        }
+      } catch (fallbackErr) {
+        console.warn("Fallback query failed:", fallbackErr);
+      }
+    }
+
+    const sorted = Array.from(matchedMap.values()).sort((a, b) => a.distanceKm - b.distanceKm);
+    return { workers: sorted, error: null };
+  } catch (error) {
+    console.error("queryWorkersInRadius error:", error);
+    return {
+      workers: [],
+      error: error instanceof Error ? error.message : "Failed to query workers in radius.",
+    };
+  }
+}
+
+/**
+ * Task 5: Real-time Updates
+ * Sets up a real-time Firestore listener on online workers.
+ * As workers update their live location or availability, their coordinates and distances
+ * update dynamically in real time on the customer's live map.
+ */
+export function subscribeToNearbyWorkers(
+  center: Coordinates,
+  serviceCategory: string | undefined,
+  radiusInKm: number = 5,
+  onWorkersUpdate: (workers: MatchedWorkerInRadius[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  if (!db) {
+    onWorkersUpdate([]);
+    return () => {};
+  }
+
+  const workersCol = collection(db, "workers");
+  const q = query(workersCol, limit(100));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const matchedMap = new Map<string, MatchedWorkerInRadius>();
+
+      snapshot.docs.forEach((docSnap) => {
+        const worker = docSnap.data() as WorkerDoc;
+        const workerId = docSnap.id;
+
+        // Skip if offline or suspended
+        if (worker.isAvailable === false || worker.verificationStatus === "suspended") {
+          return;
+        }
+
+        // Match service category or profession or skills
+        if (serviceCategory && serviceCategory !== "all") {
+          const cat = serviceCategory.toLowerCase();
+          const pInfo = worker.professionalInfo;
+          const matches =
+            pInfo?.category?.toLowerCase().includes(cat) ||
+            pInfo?.profession?.toLowerCase().includes(cat) ||
+            pInfo?.skills?.some((s) => s.toLowerCase().includes(cat)) ||
+            worker.category?.toLowerCase().includes(cat);
+
+          if (!matches) return;
+        }
+
+        const lat = worker.lat ?? worker.serviceArea?.latitude ?? worker.serviceArea?.lat;
+        const lng = worker.lng ?? worker.serviceArea?.longitude ?? worker.serviceArea?.lng;
+
+        if (lat !== undefined && lng !== undefined) {
+          const dist = calculateDistanceKm(center, { latitude: lat, longitude: lng });
+          if (dist <= radiusInKm) {
+            matchedMap.set(workerId, {
+              id: workerId,
+              worker: {
+                ...worker,
+                lat,
+                lng,
+              },
+              distanceKm: Math.round(dist * 10) / 10,
+            });
+          }
+        }
+      });
+
+      const sorted = Array.from(matchedMap.values()).sort((a, b) => a.distanceKm - b.distanceKm);
+      onWorkersUpdate(sorted);
+    },
+    (err) => {
+      console.warn("subscribeToNearbyWorkers listener warning (offline or reconnecting):", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+/**
+ * Creates an On-Demand Aggregator booking with platform fee (or ₹0 for freemium bookings), 4-digit OTP,
  * and 5km geo-broadcast to available nearby workers.
  */
 export async function createOnDemandBooking(booking: {
@@ -406,6 +620,7 @@ export async function createOnDemandBooking(booking: {
   duration?: string;
   coordinates?: { latitude: number; longitude: number };
   isBroadcast?: boolean;
+  isFreeBooking?: boolean;
 }): Promise<{ id: string; otp: string; broadcastCount: number; error: string | null }> {
   if (!db) return { id: "", otp: "", broadcastCount: 0, error: "Firestore is not available." };
 
@@ -421,40 +636,21 @@ export async function createOnDemandBooking(booking: {
   try {
     const otp = generateBookingOtp();
     const now = new Date();
-    const platformFee = 10; // Strictly ₹10 Platform Fee
+    const isFree = Boolean(booking.isFreeBooking);
+    const platformFee = isFree ? 0 : 10; // ₹0 for freemium bookings, standard ₹10 platform fee
 
-    // 1. Location-based GeoQuery: Find workers within 5km matching this service
+    // 1. Task 2: Location-based Geohash Query: Find workers within 5km matching this service
     let broadcastedWorkerIds: string[] = [];
     if (booking.coordinates?.latitude && booking.coordinates?.longitude) {
       try {
-        const workersRef = collection(db, "workers");
-        const workersSnap = await getDocs(workersRef);
-
         const customerCoords: Coordinates = {
           latitude: booking.coordinates.latitude,
           longitude: booking.coordinates.longitude,
         };
-
-        workersSnap.docs.forEach((docSnap) => {
-          const w = docSnap.data() as WorkerDoc;
-          if (w.isAvailable !== false && w.verificationStatus !== "suspended") {
-            const matchesService =
-              !booking.service ||
-              w.professionalInfo?.category?.toLowerCase().includes(booking.service.toLowerCase()) ||
-              w.professionalInfo?.profession?.toLowerCase().includes(booking.service.toLowerCase()) ||
-              w.professionalInfo?.skills?.some((s) => s.toLowerCase().includes(booking.service.toLowerCase()));
-
-            if (matchesService && w.serviceArea?.latitude && w.serviceArea?.longitude) {
-              const distanceKm = haversineDistance(customerCoords, {
-                latitude: w.serviceArea.latitude,
-                longitude: w.serviceArea.longitude,
-              });
-              if (distanceKm <= 5) {
-                broadcastedWorkerIds.push(docSnap.id);
-              }
-            }
-          }
-        });
+        const radiusResult = await queryWorkersInRadius(customerCoords, booking.service, 5);
+        if (!radiusResult.error && radiusResult.workers.length > 0) {
+          broadcastedWorkerIds = radiusResult.workers.map((w) => w.id);
+        }
       } catch (geoErr) {
         console.warn("GeoQuery broadcast lookup failed, proceeding with direct booking:", geoErr);
       }
@@ -484,13 +680,17 @@ export async function createOnDemandBooking(booking: {
           duration: booking.duration || "1hr",
           status: "pending",
           platformFee,
-          amount: platformFee, // ₹10 charged on checkout
+          amount: platformFee, // ₹10 charged on checkout or ₹0 for free booking
           totalAmount: platformFee,
+          isFreeBooking: isFree,
+          paymentStatus: isFree ? "free_booking" : "paid",
           earnings: 0, // Full labor charges are paid directly by customer in cash/UPI
           startOtp: otp,
           otpGeneratedAt: now,
           isBroadcast: booking.isBroadcast ?? true,
           broadcastedWorkerIds,
+          broadcastExpiresAt: new Date(now.getTime() + 45 * 1000), // 45s countdown timer
+          broadcastTimeoutSeconds: 45,
           coordinates: booking.coordinates,
           createdAt: now,
           updatedAt: now,
@@ -543,18 +743,29 @@ export async function createOnDemandBooking(booking: {
       // Ignore
     }
 
-    // 4. Notify assigned or broadcasted workers
+    // 4. Notify assigned worker or broadcast to all matched workers in the 5km radius
     if (booking.workerId && booking.workerId !== "broadcast") {
       try {
         await createNotification(
           booking.workerId,
           "booking_created",
           "New On-Demand Booking",
-          `${booking.customerName || "A customer"} booked ${booking.service} for ${booking.time}. Platform fee paid.`,
+          `${booking.customerName || "A customer"} booked ${booking.service} for ${booking.time}.${isFree ? " Free booking promo applied." : " Platform fee paid."}`,
           docRef.id
         );
       } catch (notifErr) {
         console.warn("Notification creation failed (non-blocking):", notifErr);
+      }
+    } else if (broadcastedWorkerIds.length > 0) {
+      // Real-time broadcast notification to all 5km matched workers
+      for (const workerId of broadcastedWorkerIds) {
+        createNotification(
+          workerId,
+          "booking_created",
+          "⚡ New Job Alert (5km)",
+          `Incoming ${booking.service} request nearby! Tap to accept before the 45s timer runs out.`,
+          docRef.id
+        ).catch(() => {});
       }
     }
 
@@ -700,7 +911,7 @@ export async function cancelBookingWithRefund(
     }
 
     const message = isEligibleForRefund
-      ? "Booking cancelled within 10 minutes. ₹5 refund has been credited to your KaamWala Wallet!"
+      ? "Booking cancelled within 10 minutes. ₹5 refund has been credited to your Kaamigo Wallet!"
       : "Booking cancelled. Since cancellation occurred after 10 minutes, no platform fee refund is applicable.";
 
     return {
@@ -735,10 +946,25 @@ export async function getBroadcastBookingsForWorker(
       where("status", "==", "pending")
     );
     const snap = await getDocs(q);
+    const now = Date.now();
 
     const activeBroadcasts = snap.docs
       .map((d) => ({ id: d.id, ...(d.data() as Omit<BookingDoc, "id">) }))
       .filter((b) => {
+        // Exclude expired broadcasts
+        if (b.broadcastExpiresAt) {
+          const expTime =
+            b.broadcastExpiresAt instanceof Date
+              ? b.broadcastExpiresAt.getTime()
+              : typeof (b.broadcastExpiresAt as any).toMillis === "function"
+              ? (b.broadcastExpiresAt as any).toMillis()
+              : (b.broadcastExpiresAt as any).seconds
+              ? (b.broadcastExpiresAt as any).seconds * 1000
+              : new Date(b.broadcastExpiresAt).getTime();
+
+          if (now > expTime) return false;
+        }
+
         // 1. Direct inclusion in broadcastedWorkerIds
         if (Array.isArray(b.broadcastedWorkerIds) && b.broadcastedWorkerIds.includes(workerId)) {
           return true;
@@ -753,7 +979,7 @@ export async function getBroadcastBookingsForWorker(
         if (!categoryMatch) return false;
 
         if (workerCoords && b.coordinates?.latitude && b.coordinates?.longitude) {
-          const distance = haversineDistance(workerCoords, {
+          const distance = calculateDistanceKm(workerCoords, {
             latitude: b.coordinates.latitude,
             longitude: b.coordinates.longitude,
           });
@@ -773,52 +999,248 @@ export async function getBroadcastBookingsForWorker(
 }
 
 /**
- * Worker accepts an on-demand broadcast booking
+ * Task 3: Real-Time UI Alerts
+ * Sets up a real-time Firestore listener for workers.
+ * Pushes active pending broadcast bookings within 5km directly to matched workers' screens.
+ * When any worker accepts the booking, the status immediately changes to "accepted", which
+ * automatically triggers onSnapshot and instantly hides the request from all other workers' screens!
+ */
+export function subscribeToWorkerBroadcastAlerts(
+  workerId: string,
+  workerCategory: string | undefined,
+  workerCoords: Coordinates | undefined,
+  onAlertsUpdate: (activeAlerts: BookingDoc[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  if (!db) {
+    onAlertsUpdate([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, "bookings"),
+    where("status", "==", "pending")
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const now = Date.now();
+      const activeAlerts: BookingDoc[] = [];
+
+      snapshot.docs.forEach((d) => {
+        const data = d.data() as BookingDoc;
+        const booking: BookingDoc = {
+          ...data,
+          id: d.id,
+        };
+
+        // Filter out non-broadcast bookings unless worker was directly broadcasted
+        if (
+          !booking.isBroadcast &&
+          booking.workerId !== "broadcast" &&
+          !booking.broadcastedWorkerIds?.includes(workerId)
+        ) {
+          return;
+        }
+
+        // If assigned to another worker specifically, skip
+        if (booking.workerId && booking.workerId !== "broadcast" && booking.workerId !== workerId) {
+          return;
+        }
+
+        // Check countdown timer expiration
+        if (booking.broadcastExpiresAt) {
+          const expTime =
+            booking.broadcastExpiresAt instanceof Date
+              ? booking.broadcastExpiresAt.getTime()
+              : typeof (booking.broadcastExpiresAt as any).toMillis === "function"
+              ? (booking.broadcastExpiresAt as any).toMillis()
+              : (booking.broadcastExpiresAt as any).seconds
+              ? (booking.broadcastExpiresAt as any).seconds * 1000
+              : new Date(booking.broadcastExpiresAt).getTime();
+
+          if (now > expTime) {
+            return; // Broadcast has expired
+          }
+        } else {
+          // Default timeout: 60 seconds from creation if no explicit expiration
+          const createTime =
+            booking.createdAt instanceof Date
+              ? booking.createdAt.getTime()
+              : typeof (booking.createdAt as any).toMillis === "function"
+              ? (booking.createdAt as any).toMillis()
+              : (booking.createdAt as any).seconds
+              ? (booking.createdAt as any).seconds * 1000
+              : new Date(booking.createdAt).getTime();
+
+          if (now - createTime > 60 * 1000) {
+            return;
+          }
+        }
+
+        // Check if targeted to this worker directly
+        const isTargeted =
+          Array.isArray(booking.broadcastedWorkerIds) &&
+          booking.broadcastedWorkerIds.includes(workerId);
+
+        let matches = isTargeted;
+
+        // Otherwise check category and 5km radius
+        if (!matches) {
+          const cat = (workerCategory || "").toLowerCase();
+          const categoryMatch =
+            !cat ||
+            booking.service.toLowerCase().includes(cat) ||
+            cat.includes(booking.service.toLowerCase());
+
+          if (categoryMatch) {
+            if (workerCoords && booking.coordinates?.latitude && booking.coordinates?.longitude) {
+              const distance = calculateDistanceKm(workerCoords, {
+                latitude: booking.coordinates.latitude,
+                longitude: booking.coordinates.longitude,
+              });
+              if (distance <= 5) {
+                matches = true;
+              }
+            } else if (!booking.coordinates) {
+              matches = true;
+            }
+          }
+        }
+
+        if (matches) {
+          activeAlerts.push(booking);
+        }
+      });
+
+      // Sort newest alerts first
+      activeAlerts.sort((a, b) => {
+        const timeA = (a.createdAt as any)?.seconds
+          ? (a.createdAt as any).seconds * 1000
+          : new Date(a.createdAt).getTime();
+        const timeB = (b.createdAt as any)?.seconds
+          ? (b.createdAt as any).seconds * 1000
+          : new Date(b.createdAt).getTime();
+        return timeB - timeA;
+      });
+
+      onAlertsUpdate(activeAlerts);
+    },
+    (err) => {
+      console.warn("subscribeToWorkerBroadcastAlerts listener warning (offline or reconnecting):", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+/**
+ * Task 4: Concurrency & Race Condition Control
+ * Uses a Firestore Transaction for the "Accept" action.
+ * Atomically verifies that the booking is still strictly PENDING.
+ * If multiple workers click accept simultaneously, only the first transaction commits;
+ * all other workers receive ALREADY_ACCEPTED and the alert is immediately hidden from their screens.
  */
 export async function acceptBroadcastBooking(
   bookingId: string,
   workerId: string,
   workerName: string,
   workerImage?: string
-): Promise<{ success: boolean; error: string | null }> {
+): Promise<{ success: boolean; error: string | null; booking?: BookingDoc }> {
   if (!db) return { success: false, error: "Firestore is not available." };
 
   try {
     const bookingRef = doc(db, "bookings", bookingId);
-    const snap = await getDoc(bookingRef);
 
-    if (!snap.exists()) {
-      return { success: false, error: "Booking not found." };
-    }
+    const updatedBooking = await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(bookingRef);
 
-    const booking = snap.data() as BookingDoc;
-    if (booking.status !== "pending") {
-      return { success: false, error: "This booking has already been accepted by another worker." };
-    }
+      if (!snap.exists()) {
+        throw new Error("BOOKING_NOT_FOUND");
+      }
 
-    const now = new Date();
-    await updateDoc(bookingRef, {
-      workerId,
-      workerName,
-      workerImage: workerImage || "",
-      status: "accepted",
-      updatedAt: now,
+      const booking = snap.data() as BookingDoc;
+
+      // 1. Concurrency Check: Must be strictly "pending"
+      if (booking.status !== "pending") {
+        throw new Error("ALREADY_ACCEPTED");
+      }
+
+      // 2. Broadcast expiration check
+      if (booking.broadcastExpiresAt) {
+        const expTime =
+          booking.broadcastExpiresAt instanceof Date
+            ? booking.broadcastExpiresAt.getTime()
+            : typeof (booking.broadcastExpiresAt as any).toMillis === "function"
+            ? (booking.broadcastExpiresAt as any).toMillis()
+            : (booking.broadcastExpiresAt as any).seconds
+            ? (booking.broadcastExpiresAt as any).seconds * 1000
+            : new Date(booking.broadcastExpiresAt).getTime();
+
+        if (Date.now() > expTime) {
+          throw new Error("BROADCAST_EXPIRED");
+        }
+      }
+
+      const now = new Date();
+      // Atomically update status to "accepted", assigning the first winning worker
+      transaction.update(bookingRef, {
+        workerId,
+        workerName,
+        workerImage: workerImage || "",
+        status: "accepted",
+        acceptedAt: now,
+        updatedAt: now,
+      });
+
+      return {
+        ...booking,
+        id: snap.id,
+        workerId,
+        workerName,
+        workerImage: workerImage || "",
+        status: "accepted" as const,
+        acceptedAt: now,
+        updatedAt: now,
+      };
     });
 
+    // Notify customer that their worker is assigned
     await createNotification(
-      booking.customerId,
+      updatedBooking.customerId,
       "booking_accepted",
       "Worker Assigned!",
-      `${workerName} has accepted your on-demand request for ${booking.service}!`,
+      `${workerName} has accepted your on-demand request for ${updatedBooking.service}!`,
       bookingId
     );
 
-    return { success: true, error: null };
-  } catch (error) {
+    return { success: true, error: null, booking: updatedBooking };
+  } catch (error: any) {
+    if (error?.message === "ALREADY_ACCEPTED") {
+      return {
+        success: false,
+        error: "Too late! Another worker nearby just accepted this booking.",
+      };
+    }
+    if (error?.message === "BROADCAST_EXPIRED") {
+      return {
+        success: false,
+        error: "This booking request has expired.",
+      };
+    }
+    if (error?.message === "BOOKING_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Booking request not found.",
+      };
+    }
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to accept booking.",
     };
   }
 }
+
+export { getUserFreeBookingsUsed, incrementUserFreeBookings } from "./authService";
+
 

@@ -137,28 +137,22 @@ export default function RegisterPage() {
     <main className="min-h-screen bg-surface">
       <div className="min-h-screen flex flex-col lg:flex-row">
         {/* Left Side */}
-        <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-primary via-primary-700 to-primary-900 overflow-hidden">
-          <div className="absolute inset-0">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-primary/30 to-secondary/10 rounded-full blur-3xl" />
-          </div>
-
+        <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden">
           <div className="relative z-10 flex flex-col justify-center px-12 max-w-lg">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8 }}
             >
-              <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-8 backdrop-blur-sm">
-                <ShieldCheck className="w-8 h-8 text-white" fill="white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-8 shadow-xs">
+                <ShieldCheck className="w-6 h-6 text-white" />
               </div>
 
               <h1 className="text-4xl lg:text-5xl font-bold font-heading text-white mb-4 leading-tight">
-                Join KaamWala
+                Join Kaamigo
               </h1>
 
-              <p className="text-lg text-primary-100 max-w-md mb-8 leading-relaxed">
+              <p className="text-lg text-slate-300 max-w-md mb-8 leading-relaxed">
                 Create an account to hire trusted workers or offer your
                 professional services.
               </p>
@@ -166,19 +160,19 @@ export default function RegisterPage() {
               <div className="space-y-4">
                 {[
                   {
-                    icon: <CheckCircle2 className="w-5 h-5" />,
+                    icon: <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
                     text: "Trusted Community",
-                    color: "bg-success/20 text-success",
+                    color: "bg-emerald-950/80 border border-emerald-500/20",
                   },
                   {
-                    icon: <ShieldCheck className="w-5 h-5" />,
+                    icon: <ShieldCheck className="w-5 h-5 text-amber-400" />,
                     text: "Verified Professionals",
-                    color: "bg-warning/20 text-warning",
+                    color: "bg-amber-950/80 border border-amber-500/20",
                   },
                   {
-                    icon: <Zap className="w-5 h-5" />,
+                    icon: <Zap className="w-5 h-5 text-primary" />,
                     text: "Fast Hiring",
-                    color: "bg-primary-50 text-primary",
+                    color: "bg-primary-950/80 border border-primary-500/20",
                   },
                 ].map((item, i) => (
                   <motion.div
@@ -186,17 +180,17 @@ export default function RegisterPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3 + i * 0.15 }}
-                    className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+                    className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/60 rounded-xl px-4 py-3"
                   >
                     <span
                       className={cn(
-                        "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                        "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0",
                         item.color
                       )}
                     >
                       {item.icon}
                     </span>
-                    <span className="text-sm text-white/90">{item.text}</span>
+                    <span className="text-sm text-slate-200">{item.text}</span>
                   </motion.div>
                 ))}
               </div>
@@ -213,28 +207,28 @@ export default function RegisterPage() {
             className="w-full max-w-md"
           >
             <div className="lg:hidden mb-6 text-center">
-              <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-primary/25">
-                <ShieldCheck className="w-7 h-7 text-white" fill="white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mx-auto mb-3 shadow-xs">
+                <ShieldCheck className="w-6 h-6 text-white" />
               </div>
               <h1 className="text-2xl font-bold font-heading text-text">
                 Create Account
               </h1>
               <p className="text-text-secondary text-sm mt-1.5">
-                Join KaamWala today
+                Join Kaamigo today
               </p>
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl border border-white/30 dark:border-slate-700/40 shadow-2xl shadow-black/10 p-6 sm:p-8"
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-6 sm:p-8"
             >
               <h2 className="text-2xl font-bold font-heading text-text mb-1">
                 Create Account
               </h2>
               <p className="text-text-secondary text-sm mb-6">
-                Sign up to get started with KaamWala
+                Sign up to get started with Kaamigo
               </p>
 
               <form
@@ -644,24 +638,19 @@ export default function RegisterPage() {
             className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center"
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", damping: 15 }}
-              className="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-2xl text-center max-w-sm mx-4"
+              transition={{ duration: 0.2 }}
+              className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 p-8 shadow-xl text-center max-w-sm mx-4"
             >
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", damping: 12, delay: 0.2 }}
-                className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4"
-              >
-                <CheckCircle2 className="w-8 h-8 text-success" fill="white" />
-              </motion.div>
-              <h3 className="text-xl font-bold text-text mb-2">
+              <div className="w-14 h-14 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 className="w-7 h-7 text-success" />
+              </div>
+              <h3 className="text-xl font-bold font-heading text-text mb-2">
                 Account Created
               </h3>
               <p className="text-text-secondary text-sm mb-4">
-                Welcome to KaamWala! Your account has been created successfully.
+                Welcome to Kaamigo! Your account has been created successfully.
               </p>
               <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
                 <motion.div
@@ -680,7 +669,7 @@ export default function RegisterPage() {
       {/* Global Focus Styles */}
       <style>{`
         *:focus-visible {
-          outline: 2px solid rgba(37, 99, 235, 0.5);
+          outline: 2px solid rgba(249, 115, 22, 0.5);
           outline-offset: 2px;
           border-radius: 4px;
         }

@@ -24,6 +24,7 @@ import {
   Wallet,
   KeyRound,
   ExternalLink,
+  Sparkles,
 } from "lucide-react";
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
@@ -215,6 +216,7 @@ export default function CustomerDashboard() {
   const [selectedBooking, setSelectedBooking] = useState<BookingDoc | null>(null);
   const [membership, setMembership] = useState<{ planId: string; status: string } | null>(null);
   const [freeContactCount, setFreeContactCount] = useState(0);
+  const [freeBookingsUsed, setFreeBookingsUsed] = useState<number>(0);
   const [walletBalance, setWalletBalance] = useState<number>(0);
 
   useEffect(() => {
@@ -268,16 +270,20 @@ export default function CustomerDashboard() {
         setSavedWorkers(savedWorkersResult.workers);
       }
 
-      // Fetch customer wallet balance from Firestore
+      // Fetch customer wallet balance and free bookings used from Firestore
       if (db) {
         try {
           const userSnap = await getDoc(doc(db, "users", user.uid));
           if (userSnap.exists()) {
-            setWalletBalance(userSnap.data()?.walletBalance ?? 0);
+            const uData = userSnap.data();
+            setWalletBalance(uData?.walletBalance ?? 0);
+            setFreeBookingsUsed(uData?.freeBookingsUsed ?? 0);
           } else {
             const custSnap = await getDoc(doc(db, "customers", user.uid));
             if (custSnap.exists()) {
-              setWalletBalance(custSnap.data()?.walletBalance ?? 0);
+              const cData = custSnap.data();
+              setWalletBalance(cData?.walletBalance ?? 0);
+              setFreeBookingsUsed(cData?.freeBookingsUsed ?? 0);
             }
           }
         } catch {
@@ -323,7 +329,7 @@ export default function CustomerDashboard() {
     if (!user) return;
     if (
       !window.confirm(
-        "Cancel this booking? If cancelled within 10 minutes of booking, a ₹5 refund will be credited directly to your KaamWala Wallet."
+        "Cancel this booking? If cancelled within 10 minutes of booking, a ₹5 refund will be credited directly to your Kaamigo Wallet."
       )
     ) {
       return;
@@ -480,7 +486,7 @@ export default function CustomerDashboard() {
             </motion.div>
           )}
 
-          {/* KaamWala Wallet */}
+          {/* Kaamigo Wallet */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -493,7 +499,7 @@ export default function CustomerDashboard() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-text text-base">KaamWala Wallet</h3>
+                    <h3 className="font-bold text-text text-base">Kaamigo Wallet</h3>
                     <Badge variant="success">Active</Badge>
                   </div>
                   <p className="text-xs text-text-secondary mt-0.5">
@@ -560,6 +566,39 @@ export default function CustomerDashboard() {
               <div className="mt-4 p-3 rounded-xl bg-warning-50 dark:bg-warning-950 border border-warning/20">
                 <p className="text-sm text-warning font-medium">
                   Additional unlocks cost {formatCurrency(10)} each.
+                </p>
+              </div>
+            )}
+          </motion.div>
+
+          {/* Free On-Demand Bookings */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950 rounded-xl flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-text">Free On-Demand Bookings</p>
+                  <p className="text-sm text-text-secondary">
+                    {Math.max(0, 3 - freeBookingsUsed)} / 3 remaining
+                  </p>
+                </div>
+              </div>
+              {freeBookingsUsed >= 3 ? (
+                <Badge variant="neutral">Exhausted (₹10/booking)</Badge>
+              ) : (
+                <Badge variant="success">{Math.max(0, 3 - freeBookingsUsed)} Free Left</Badge>
+              )}
+            </div>
+            {freeBookingsUsed >= 3 && (
+              <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <p className="text-xs text-text-secondary">
+                  Standard platform fee of {formatCurrency(10)} applies for additional on-demand bookings.
                 </p>
               </div>
             )}

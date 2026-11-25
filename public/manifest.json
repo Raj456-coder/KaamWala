@@ -1,11 +1,11 @@
 {
-  "name": "Kaamwala - Professional Services Marketplace",
-  "short_name": "Kaamwala",
-  "description": "Find verified professional workers near you",
+  "name": "Kaamigo - Local Services On-Demand",
+  "short_name": "Kaamigo",
+  "description": "Find verified professional workers near you on Kaamigo",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#3b82f6",
+  "theme_color": "#F97316",
   "icons": [
     { "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" },
     { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },

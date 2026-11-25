@@ -1,6 +1,6 @@
-# KaamWala
+# Kaamigo - Local Services On-Demand
 
-India's trusted platform to instantly find verified local workers — electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.
+India's trusted platform to instantly find verified local workers on-demand — electricians, plumbers, painters, carpenters, AC repair, drivers, maids, mechanics, tutors and more.
 
 ## Features
 
@@ -151,4 +151,4 @@ Toggle Demo Mode using the floating switch on the homepage. When enabled, all da
 
 ## License
 
-This project is proprietary software developed for KaamWala.
+This project is proprietary software developed for Kaamigo.

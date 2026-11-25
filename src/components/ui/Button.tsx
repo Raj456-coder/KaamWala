@@ -31,25 +31,25 @@ export default function Button({
   onClick,
 }: ButtonProps) {
   const baseStyles =
-    "inline-flex items-center justify-center font-semibold rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed";
 
   const variants = {
     primary:
-      "bg-primary text-white hover:bg-primary-700 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5",
+      "bg-primary text-white hover:bg-primary-600 active:bg-primary-700 shadow-sm border border-transparent",
     secondary:
-      "bg-secondary text-white hover:bg-secondary-600 shadow-lg shadow-secondary/25 hover:shadow-xl hover:shadow-secondary/30 hover:-translate-y-0.5",
+      "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 active:bg-slate-950 shadow-sm border border-transparent",
     outline:
-      "border-2 border-primary text-primary hover:bg-primary hover:text-white hover:-translate-y-0.5",
+      "border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-text hover:bg-gray-50 dark:hover:bg-slate-700 shadow-xs",
     ghost:
-      "text-text hover:bg-surface-alt hover:-translate-y-0.5",
+      "text-text hover:bg-gray-100 dark:hover:bg-slate-800",
     danger:
-      "bg-danger text-white hover:bg-danger-600 shadow-lg shadow-danger/25 hover:-translate-y-0.5",
+      "bg-danger text-white hover:bg-danger-600 active:bg-danger-700 shadow-sm border border-transparent",
   };
 
   const sizes = {
-    sm: "px-4 py-2 text-sm gap-1.5",
-    md: "px-6 py-3 text-base gap-2",
-    lg: "px-8 py-4 text-lg gap-2.5",
+    sm: "px-3.5 py-1.5 text-xs gap-1.5",
+    md: "px-5 py-2.5 text-sm gap-2",
+    lg: "px-6 py-3 text-base gap-2.5",
   };
 
   return (

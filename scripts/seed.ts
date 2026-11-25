@@ -419,7 +419,7 @@ async function updateWorkerStats(): Promise<void> {
 
 async function main() {
   console.log("=".repeat(50));
-  console.log("KaamWala Demo Data Seeder");
+  console.log("Kaamigo Demo Data Seeder");
   console.log("=".repeat(50));
 
   const WORKER_COUNT = 200;

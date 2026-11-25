@@ -11,6 +11,7 @@ import { WorkerProfile } from "@/types";
 import { WorkerCardSkeleton } from "@/components/ui/LoadingSkeleton";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import { getCategoryBySlug } from "@/lib/data/categories";
 
 export default function CategoryPage() {
   const params = useParams();
@@ -22,20 +23,40 @@ export default function CategoryPage() {
   useEffect(() => {
     const fetchData = async () => {
       const { categories, error: catError } = await getCategories();
-      if (!catError) {
-        const found = categories.find((c) => c.slug === slug);
-        setCategory(found || null);
+      let found: CategoryWithId | null = null;
 
-        if (found) {
-          const { workers: fetchedWorkers, error: workersError } = await searchWorkers({
-            category: found.slug,
-            limit: 24,
-            sortBy: "rating",
-          });
-          if (!workersError && fetchedWorkers.length > 0) {
-            const profiles = await mapWorkerDocsToProfiles(fetchedWorkers);
-            setWorkers(profiles);
-          }
+      if (!catError && categories.length > 0) {
+        found = categories.find((c) => c.slug === slug) || null;
+      }
+
+      // Zero-Empty Fallback to modular category data
+      if (!found && slug) {
+        const fallbackItem = getCategoryBySlug(slug);
+        if (fallbackItem) {
+          found = {
+            id: fallbackItem.id,
+            name: fallbackItem.name,
+            slug: fallbackItem.slug,
+            description: fallbackItem.description,
+            icon: fallbackItem.iconName,
+            image: "",
+            createdAt: new Date(),
+            workerCount: 0,
+          };
+        }
+      }
+
+      setCategory(found || null);
+
+      if (found) {
+        const { workers: fetchedWorkers, error: workersError } = await searchWorkers({
+          category: found.slug,
+          limit: 24,
+          sortBy: "rating",
+        });
+        if (!workersError && fetchedWorkers.length > 0) {
+          const profiles = mapWorkerDocsToProfiles(fetchedWorkers);
+          setWorkers(profiles);
         }
       }
       setLoading(false);

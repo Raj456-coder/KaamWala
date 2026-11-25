@@ -218,13 +218,13 @@ export async function openRazorpayModal(options: {
     order_id: options.orderId,
     amount: options.amount,
     currency: options.currency || "INR",
-    name: "KaamWala",
+    name: "Kaamigo",
     description: options.description || "Platform Booking Fee",
     handler: (response: PaymentResult) => {
       void options.handler(response);
     },
     prefill: options.prefill || {},
-    theme: { color: "#0ea5e9" },
+    theme: { color: "#F97316" },
     modal: {
       ondismiss: () => {
         options.onDismiss?.();
@@ -292,7 +292,7 @@ export async function processPayment(options: {
       order_id: data.order_id || data.orderId,
       amount: data.amount,
       currency: data.currency || "INR",
-      name: "KaamWala",
+      name: "Kaamigo",
       description: options.description,
       handler: (response: PaymentResult) => {
         void options.onSuccess?.(response);
@@ -300,7 +300,7 @@ export async function processPayment(options: {
       prefill: {
         name: options.name,
       },
-      theme: { color: "#0ea5e9" },
+      theme: { color: "#F97316" },
     });
 
     rzp.open();

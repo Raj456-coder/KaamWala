@@ -22,7 +22,7 @@ export default function HowItWorks() {
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-text mb-4">
             How It{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+            <span className="text-primary">
               Works
             </span>
           </h2>
@@ -33,31 +33,31 @@ export default function HowItWorks() {
         </motion.div>
 
         <div className="grid md:grid-cols-3 gap-8 relative">
-          <div className="hidden md:block absolute top-24 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-primary/20 via-primary to-primary/20" />
+          <div className="hidden md:block absolute top-10 left-1/4 right-1/4 h-0.5 bg-gray-200 dark:border-slate-800" />
 
           {HOW_IT_WORKS.map((step, index) => (
             <motion.div
               key={step.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 15 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.2 }}
+              transition={{ delay: index * 0.15 }}
               className="relative"
             >
               <div className="text-center">
-                <div className="relative w-20 h-20 mx-auto mb-6">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary to-primary-600 rounded-full flex items-center justify-center text-white shadow-xl shadow-primary/30">
-                    {iconMap[step.icon] || <Search className="w-8 h-8" />}
+                <div className="relative w-16 h-16 mx-auto mb-6">
+                  <div className="w-16 h-16 bg-primary-50 dark:bg-primary-950/60 text-primary border border-primary-200 dark:border-primary-800 rounded-xl flex items-center justify-center shadow-xs">
+                    {iconMap[step.icon] || <Search className="w-7 h-7" />}
                   </div>
-                  <div className="absolute -top-2 -right-2 w-8 h-8 bg-secondary rounded-full flex items-center justify-center text-white text-sm font-bold shadow-lg">
+                  <div className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-md flex items-center justify-center text-xs font-bold shadow-xs">
                     {step.id}
                   </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-text mb-3">
+                <h3 className="text-lg font-bold text-text mb-2">
                   {step.title}
                 </h3>
-                <p className="text-text-secondary leading-relaxed max-w-sm mx-auto">
+                <p className="text-sm text-text-secondary leading-relaxed max-w-sm mx-auto">
                   {step.description}
                 </p>
               </div>

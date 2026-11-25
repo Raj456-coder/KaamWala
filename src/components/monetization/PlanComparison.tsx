@@ -32,12 +32,12 @@ export default function PlanComparison({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.1 }}
           className={cn(
-            "relative rounded-3xl border-2 p-6 sm:p-8 flex flex-col",
+            "relative rounded-xl border p-6 sm:p-8 flex flex-col transition-all duration-200",
             plan.id === "pro"
-              ? "border-primary bg-white dark:bg-slate-800 shadow-xl shadow-primary/10"
+              ? "border-primary bg-white dark:bg-slate-900 shadow-md ring-1 ring-primary/20"
               : plan.id === "basic"
-              ? "border-primary/60 bg-white dark:bg-slate-800 shadow-lg"
-              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                ? "border-primary/40 bg-white dark:bg-slate-900 shadow-sm"
+                : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
           )}
         >
           {plan.badge && (

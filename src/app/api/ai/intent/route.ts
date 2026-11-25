@@ -71,7 +71,7 @@ async function callGeminiIntent(
   const timeoutId = setTimeout(() => controller.abort(), 3500);
 
   try {
-    const prompt = `You are KaamWala's service extraction AI for India.
+    const prompt = `You are Kaamigo's service extraction AI for India.
 Given a user query, extract service intent into valid JSON matching this schema:
 {
   "intent": "find_worker" | "service_inquiry" | "clarification_needed" | "unknown",

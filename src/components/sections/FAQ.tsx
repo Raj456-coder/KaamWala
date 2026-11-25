@@ -55,7 +55,7 @@ export default function FAQ() {
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-text mb-4">
             Frequently Asked{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+            <span className="text-primary">
               Questions
             </span>
           </h2>

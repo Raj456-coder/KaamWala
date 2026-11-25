@@ -5,8 +5,8 @@ import Button from "@/components/ui/Button";
 import Link from "next/link";
 
 export const metadata = {
-  title: "About Us - KaamWala",
-  description: "Learn about KaamWala's mission to connect India with trusted local workers.",
+  title: "About Us - Kaamigo",
+  description: "Learn about Kaamigo's mission to connect India with trusted local workers.",
 };
 
 export default function AboutPage() {
@@ -16,8 +16,8 @@ export default function AboutPage() {
       <div className="pt-24 pb-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-4">About KaamWala</h1>
-            <p className="text-lg text-text-secondary max-w-3xl mx-auto">Har Kaam Ka Sahi Wala — India&apos;s most trusted platform to find verified local workers for every need.</p>
+            <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-4">About Kaamigo</h1>
+            <p className="text-lg text-text-secondary max-w-3xl mx-auto">India&apos;s most trusted on-demand platform to find verified local workers for every need.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 mb-16">
@@ -34,7 +34,7 @@ export default function AboutPage() {
             <p className="text-text-secondary leading-relaxed mb-6">To empower every Indian household and business with instant access to trustworthy, verified local professionals. We believe everyone deserves reliable help at their doorstep.</p>
             <h2 className="text-2xl font-bold font-heading text-text mb-4">Our Vision</h2>
             <p className="text-text-secondary leading-relaxed mb-6">To build India&apos;s largest and most trusted local services network, where skilled workers get fair opportunities and customers get peace of mind.</p>
-            <h2 className="text-2xl font-bold font-heading text-text mb-4">Why KaamWala?</h2>
+            <h2 className="text-2xl font-bold font-heading text-text mb-4">Why Kaamigo?</h2>
             <p className="text-text-secondary leading-relaxed">We combine rigorous worker verification, transparent pricing, and modern technology to make hiring local workers safe, fast, and effortless.</p>
           </div>
 

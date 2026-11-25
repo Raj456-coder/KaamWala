@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { initAdmin, adminDb } from "@/lib/firebaseAdmin";
 import { MATHURA_WORKERS_SEED_DATA } from "@/data/mathuraWorkersData";
 import { Timestamp } from "firebase-admin/firestore";
+import { geohashForLocation } from "geofire-common";
 
 export async function GET(request: NextRequest) {
   return handleSeed(request);
@@ -30,10 +31,12 @@ async function handleSeed(request: NextRequest) {
       const workerRef = adminDb.collection("workers").doc(worker.id);
       const privateRef = adminDb.collection("worker_private").doc(worker.id);
 
+      const geohash = geohashForLocation([worker.latitude, worker.longitude]);
+
       // Public Document in `workers` collection
       const publicDoc = {
         uid: worker.id,
-        email: `${worker.id}@kaamwala.in`,
+        email: `${worker.id}@kamigo.in`,
         name: worker.name,
         role: "worker",
         category: worker.category,
@@ -46,10 +49,13 @@ async function handleSeed(request: NextRequest) {
         isVerified: true,
         verificationStatus: "verified",
         photoURL: worker.photoURL,
+        geohash,
+        lat: worker.latitude,
+        lng: worker.longitude,
 
         personalInfo: {
           fullName: worker.name,
-          email: `${worker.id}@kaamwala.in`,
+          email: `${worker.id}@kamigo.in`,
           address: `${worker.area}, Mathura, Uttar Pradesh - ${worker.pincode}`,
           city: "Mathura",
           state: "Uttar Pradesh",
@@ -73,6 +79,9 @@ async function handleSeed(request: NextRequest) {
           area: worker.area,
           latitude: worker.latitude,
           longitude: worker.longitude,
+          lat: worker.latitude,
+          lng: worker.longitude,
+          geohash,
           locationUpdatedAt: now,
         },
 

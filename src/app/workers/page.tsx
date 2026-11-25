@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
 import WorkerCard from "@/components/workers/WorkerCard";
@@ -9,56 +9,77 @@ import { QueryDocumentSnapshot } from "firebase/firestore";
 import { searchWorkers, mapWorkerDocsToProfiles } from "@/services/firestoreService";
 import { WorkerProfile } from "@/types";
 import Button from "@/components/ui/Button";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
 
 export default function WorkersPage() {
   const [workers, setWorkers] = useState<WorkerProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasFetched, setHasFetched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const cursorRef = useRef<QueryDocumentSnapshot | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const loadInitialWorkers = async () => {
-      setLoading(true);
-      cursorRef.current = null;
-      const { workers: fetchedWorkers, hasMore: more, lastDoc, error } = await searchWorkers({
+  const loadInitialWorkers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    cursorRef.current = null;
+
+    try {
+      let { workers: fetchedWorkers, hasMore: more, lastDoc, error: queryError } = await searchWorkers({
         limit: 12,
         sortBy: "rating",
       });
 
-      if (active) {
-        if (!error && fetchedWorkers.length > 0) {
-          const profiles = mapWorkerDocsToProfiles(fetchedWorkers);
-          setWorkers(profiles);
-          cursorRef.current = lastDoc;
-          setHasMore(more);
-        } else {
-          setWorkers([]);
-          setHasMore(false);
-        }
-        setLoading(false);
+      // If Firestore client is still initializing on mount, retry once after a short delay
+      if (queryError === "Firestore is not available.") {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const retryResult = await searchWorkers({
+          limit: 12,
+          sortBy: "rating",
+        });
+        fetchedWorkers = retryResult.workers;
+        more = retryResult.hasMore;
+        lastDoc = retryResult.lastDoc;
+        queryError = retryResult.error;
       }
-    };
 
-    loadInitialWorkers();
-    return () => {
-      active = false;
-    };
+      if (queryError) {
+        setError(queryError);
+        setWorkers([]);
+        setHasMore(false);
+      } else {
+        const profiles = mapWorkerDocsToProfiles(fetchedWorkers);
+        setWorkers(profiles);
+        cursorRef.current = lastDoc;
+        setHasMore(more);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to load workers";
+      setError(msg);
+      setWorkers([]);
+    } finally {
+      setLoading(false);
+      setHasFetched(true);
+    }
   }, []);
+
+  // Task 1: Ensure useEffect executes on initial component mount
+  useEffect(() => {
+    void loadInitialWorkers();
+  }, [loadInitialWorkers]);
 
   const handleLoadMore = async () => {
     if (!hasMore || loadingMore || !cursorRef.current) return;
     setLoadingMore(true);
 
-    const { workers: fetchedWorkers, hasMore: more, lastDoc, error } = await searchWorkers({
+    const { workers: fetchedWorkers, hasMore: more, lastDoc, error: moreError } = await searchWorkers({
       limit: 12,
       cursor: cursorRef.current,
       sortBy: "rating",
     });
 
-    if (!error && fetchedWorkers.length > 0) {
+    if (!moreError && fetchedWorkers.length > 0) {
       const profiles = mapWorkerDocsToProfiles(fetchedWorkers);
       setWorkers((prev) => [...prev, ...profiles]);
       cursorRef.current = lastDoc;
@@ -76,7 +97,7 @@ export default function WorkersPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
             <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-2">All Workers</h1>
-            <p className="text-text-secondary">Browse our verified professionals</p>
+            <p className="text-text-secondary">Browse our verified professionals in Mathura</p>
           </div>
 
           {loading ? (
@@ -85,11 +106,24 @@ export default function WorkersPage() {
                 <WorkerCardSkeleton key={i} />
               ))}
             </div>
-          ) : workers.length === 0 ? (
-            <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-8 max-w-md mx-auto">
+          ) : error ? (
+            <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-8 max-w-md mx-auto">
+              <AlertCircle className="w-12 h-12 text-danger mx-auto mb-4" />
+              <h3 className="text-xl font-bold font-heading text-text mb-2">Unable to load workers</h3>
+              <p className="text-text-secondary text-sm mb-6">{error}</p>
+              <Button
+                variant="primary"
+                onClick={() => void loadInitialWorkers()}
+                leftIcon={<RefreshCw className="w-4 h-4" />}
+              >
+                Retry Loading
+              </Button>
+            </div>
+          ) : hasFetched && workers.length === 0 ? (
+            <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-8 max-w-md mx-auto">
               <AlertCircle className="w-12 h-12 text-text-muted mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-text mb-2">Koi worker uplabdh nahi hai</h3>
-              <p className="text-text-secondary">No workers available at the moment. Please check back later.</p>
+              <h3 className="text-xl font-bold font-heading text-text mb-2">Koi worker uplabdh nahi hai</h3>
+              <p className="text-text-secondary text-sm">No workers available at the moment. Please check back later.</p>
             </div>
           ) : (
             <>

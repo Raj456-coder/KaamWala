@@ -10,6 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { initializeApp, getApps, cert, applicationDefault, App } from "firebase-admin/app";
 import { getFirestore, Firestore, Timestamp } from "firebase-admin/firestore";
+import { geohashForLocation } from "geofire-common";
 import { MATHURA_WORKERS_SEED_DATA } from "../data/mathuraWorkersData";
 
 // 1. Ensure local environment variables are loaded
@@ -113,7 +114,7 @@ function initSeedFirestore(): Firestore {
 // 4. Execute Seeding
 async function seedWorkers() {
   console.log("===============================================================");
-  console.log("       KAAMWALA — SEEDING 48 REALISTIC WORKERS IN MATHURA      ");
+  console.log("        KAAMIGO — SEEDING 48 REALISTIC WORKERS IN MATHURA       ");
   console.log("===============================================================\n");
 
   const db = initSeedFirestore();
@@ -123,6 +124,8 @@ async function seedWorkers() {
 
   for (const item of MATHURA_WORKERS_SEED_DATA) {
     const workerId = item.id;
+
+    const geohash = geohashForLocation([item.latitude, item.longitude]);
 
     // 1. Public document: `workers/{id}` (No phone numbers included!)
     const publicWorkerDoc = {
@@ -140,10 +143,13 @@ async function seedWorkers() {
       isVerified: true,
       verificationStatus: "verified",
       role: "worker",
+      geohash,
+      lat: item.latitude,
+      lng: item.longitude,
 
       personalInfo: {
         fullName: item.name,
-        email: `${item.id}@kaamwala.in`,
+        email: `${item.id}@kamigo.in`,
         address: `${item.area}, Mathura, Uttar Pradesh - ${item.pincode}`,
         city: "Mathura",
         state: "Uttar Pradesh",
@@ -172,6 +178,9 @@ async function seedWorkers() {
         area: item.area,
         latitude: item.latitude,
         longitude: item.longitude,
+        lat: item.latitude,
+        lng: item.longitude,
+        geohash,
         locationUpdatedAt: now,
       },
 

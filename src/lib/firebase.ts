@@ -8,7 +8,12 @@ import {
   User,
   Auth,
 } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  setLogLevel,
+  Firestore,
+} from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -46,6 +51,11 @@ const firebaseReady = hasValidFirebaseConfig();
 // initialized it first) we reuse it instead of leaving auth/db null.
 if (typeof window !== "undefined" && firebaseReady) {
   try {
+    // Silence internal Firestore stream retry errors from triggering Next.js full-screen dev overlay
+    try {
+      setLogLevel("silent");
+    } catch { }
+
     const alreadyInitialized = getApps().length > 0;
     firebaseApp = alreadyInitialized ? getApp() : initializeApp(firebaseConfig);
     _auth = getAuth(firebaseApp);

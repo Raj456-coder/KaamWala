@@ -111,30 +111,30 @@ export default function ServicesPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.04 }}
-        className="group relative bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+        className="group relative bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-gray-200 dark:border-slate-800 shadow-xs hover:border-primary/50 hover:shadow-sm transition-all duration-200 flex flex-col justify-between"
       >
         <div>
           {/* Header Row */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-md transition-transform group-hover:scale-105 ${
+              className={`w-12 h-12 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${
                 isSkilled
-                  ? "bg-gradient-to-tr from-primary to-accent"
+                  ? "bg-primary-50 dark:bg-primary-950/60 text-primary border-primary-200 dark:border-primary-800"
                   : isSemi
-                  ? "bg-gradient-to-tr from-amber-500 to-orange-600"
-                  : "bg-gradient-to-tr from-emerald-500 to-teal-600"
+                  ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
               }`}
             >
-              <IconComponent className="w-7 h-7" />
+              <IconComponent className="w-6 h-6" />
             </div>
 
             <span
-              className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
+              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
                 isSkilled
-                  ? "bg-primary/10 text-primary border-primary/20"
+                  ? "bg-primary-50 text-primary border-primary-200 dark:bg-primary-950/60 dark:border-primary-800"
                   : isSemi
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                  ? "bg-amber-50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                  : "bg-emerald-50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
               }`}
             >
               {langMode === "hindi"
@@ -214,17 +214,17 @@ export default function ServicesPage() {
       <Navbar />
 
       {/* Hero Header */}
-      <section className="pt-28 pb-12 bg-gradient-to-b from-primary-50/60 dark:from-slate-900 via-surface to-surface border-b border-slate-200/60 dark:border-slate-800">
+      <section className="pt-28 pb-12 bg-gradient-to-b from-primary-50/40 via-white to-surface dark:from-slate-900 dark:via-slate-900/80 dark:to-surface border-b border-gray-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider mb-4 border border-primary/20">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary text-xs font-bold uppercase tracking-wider mb-4 border border-primary-200 dark:border-primary-800">
               <ShieldCheck className="w-4 h-4 text-primary" />
               On-Demand Aggregator Model • केवल ₹10 बुकिंग शुल्क
             </span>
 
             <h1 className="text-3xl sm:text-5xl font-black font-heading text-text tracking-tight mb-4 leading-tight">
               Instant Verified Services <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+              <span className="text-primary">
                 सत्यापित घरेलू कारीगर व कामगार
               </span>
             </h1>
@@ -236,13 +236,13 @@ export default function ServicesPage() {
             {/* Multilingual / Search Bar */}
             <div className="max-w-xl mx-auto relative mb-6">
               <div className="relative flex items-center">
-                <Search className="w-5 h-5 text-text-muted absolute left-4" />
+                <Search className="w-4 h-4 text-text-muted absolute left-4" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="खोजें: प्लंबर, बढ़ई, बिजली वाला, Electrician, Maid..."
-                  className="w-full pl-12 pr-4 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-text placeholder:text-text-muted/60 text-sm focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 shadow-sm"
+                  className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-slate-950 rounded-lg border border-gray-200 dark:border-slate-700 text-text placeholder:text-text-muted text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white dark:focus:bg-slate-900 shadow-xs"
                 />
               </div>
             </div>
@@ -250,13 +250,13 @@ export default function ServicesPage() {
             {/* Controls: Tier Filter Tabs & Language Toggle */}
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
               {/* Tier Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm mx-auto sm:mx-0">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-xs mx-auto sm:mx-0">
                 <button
                   type="button"
                   onClick={() => setSelectedTier("all")}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                     selectedTier === "all"
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-white shadow-xs"
                       : "text-text-secondary hover:text-text"
                   }`}
                 >
@@ -265,9 +265,9 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedTier("skilled")}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                     selectedTier === "skilled"
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-white shadow-xs"
                       : "text-text-secondary hover:text-text"
                   }`}
                 >
@@ -276,9 +276,9 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedTier("semi-skilled")}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                     selectedTier === "semi-skilled"
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-white shadow-xs"
                       : "text-text-secondary hover:text-text"
                   }`}
                 >

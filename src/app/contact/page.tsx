@@ -4,8 +4,8 @@ import { Mail } from "lucide-react";
 import ContactForm from "./ContactForm";
 
 export const metadata = {
-  title: "Contact Us - KaamWala",
-  description: "Get in touch with KaamWala support.",
+  title: "Contact Us - Kaamigo",
+  description: "Get in touch with Kaamigo support.",
 };
 
 export default function ContactPage() {

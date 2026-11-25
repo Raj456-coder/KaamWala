@@ -21,6 +21,7 @@ import {
   KeyRound,
   AlertTriangle,
   ExternalLink,
+  Navigation,
 } from "lucide-react";
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
@@ -33,10 +34,16 @@ import {
   getBookingsByWorker,
   updateBookingStatus,
   getBroadcastBookingsForWorker,
+  subscribeToWorkerBroadcastAlerts,
   acceptBroadcastBooking,
   verifyBookingOtp,
 } from "@/services/bookingService";
-import { getWorkerById, updateWorkerAvailability } from "@/services/firestoreService";
+import {
+  getWorkerById,
+  updateWorkerAvailability,
+  updateWorkerLocation,
+} from "@/services/firestoreService";
+import NewJobAlertModal from "@/components/booking/NewJobAlertModal";
 import { getSubscriptionByUserId, hasActiveWorkerSubscription, getTrialDaysRemaining } from "@/services/monetizationService";
 import { SubscriptionWithId } from "@/types/monetization";
 import { createNotification } from "@/services/notificationService";
@@ -137,6 +144,10 @@ export default function WorkerDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [subscription, setSubscription] = useState<SubscriptionWithId | null>(null);
   const [broadcasts, setBroadcasts] = useState<BookingDoc[]>([]);
+  const [activeAlertBooking, setActiveAlertBooking] = useState<BookingDoc | null>(null);
+  const [declinedBroadcastIds, setDeclinedBroadcastIds] = useState<Set<string>>(new Set());
+  const [updatingGps, setUpdatingGps] = useState(false);
+  const [gpsSuccessMessage, setGpsSuccessMessage] = useState<string | null>(null);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [otpErrors, setOtpErrors] = useState<Record<string, string>>({});
   const [otpSuccesses, setOtpSuccesses] = useState<Record<string, string>>({});
@@ -210,6 +221,47 @@ export default function WorkerDashboard() {
       fetchData();
     }
   }, [user, role, fetchData]);
+
+  // Task 3: Real-Time UI Alerts Listener
+  useEffect(() => {
+    if (!user || role === "customer" || !worker) return;
+
+    const category = worker.professionalInfo?.category || worker.professionalInfo?.profession;
+    const coords =
+      worker.lat && worker.lng
+        ? { latitude: worker.lat, longitude: worker.lng }
+        : worker.serviceArea?.latitude && worker.serviceArea?.longitude
+        ? { latitude: worker.serviceArea.latitude, longitude: worker.serviceArea.longitude }
+        : undefined;
+
+    const unsubscribe = subscribeToWorkerBroadcastAlerts(
+      user.uid,
+      category,
+      coords,
+      (activeAlerts) => {
+        // Exclude bookings already declined or accepted in this session
+        const availableAlerts = activeAlerts.filter(
+          (b) => !declinedBroadcastIds.has(b.id) && b.workerId !== user.uid
+        );
+
+        setBroadcasts(availableAlerts);
+
+        // Pop up the top active alert modal if not already viewing one
+        if (availableAlerts.length > 0) {
+          setActiveAlertBooking((curr) => {
+            if (curr && availableAlerts.some((b) => b.id === curr.id)) {
+              return curr;
+            }
+            return availableAlerts[0];
+          });
+        } else {
+          setActiveAlertBooking(null);
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user, role, worker, declinedBroadcastIds]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -327,8 +379,8 @@ export default function WorkerDashboard() {
     }
   };
 
-  const handleAcceptBroadcast = async (broadcastBooking: BookingDoc) => {
-    if (!user || actionLoading) return;
+  const handleAcceptBroadcast = async (broadcastBooking: BookingDoc): Promise<{ success: boolean; error: string | null }> => {
+    if (!user || actionLoading) return { success: false, error: "Please wait" };
     setActionLoading(broadcastBooking.id);
     const workerName = worker?.personalInfo?.fullName || user.displayName || "Worker";
     const workerPhoto = worker?.documents?.profilePhoto;
@@ -340,17 +392,85 @@ export default function WorkerDashboard() {
         : user.photoURL || "";
 
     const res = await acceptBroadcastBooking(broadcastBooking.id, user.uid, workerName, workerImage);
+    setActionLoading(null);
+
     if (res.error) {
       setError(res.error);
+      return { success: false, error: res.error };
     } else {
+      setActiveAlertBooking(null);
       setBroadcasts((prev) => prev.filter((b) => b.id !== broadcastBooking.id));
       fetchData();
+      return { success: true, error: null };
     }
-    setActionLoading(null);
   };
 
   const handleDeclineBroadcast = (bookingId: string) => {
+    setDeclinedBroadcastIds((prev) => new Set(prev).add(bookingId));
     setBroadcasts((prev) => prev.filter((b) => b.id !== bookingId));
+    if (activeAlertBooking?.id === bookingId) {
+      setActiveAlertBooking(null);
+    }
+  };
+
+  const handleUpdateLiveGps = () => {
+    if (!user || !navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setUpdatingGps(true);
+    setGpsSuccessMessage(null);
+    setError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const { error: locErr, geohash } = await updateWorkerLocation(user.uid, {
+            latitude: lat,
+            longitude: lng,
+          });
+
+          if (locErr) {
+            setError(locErr);
+          } else {
+            setGpsSuccessMessage(
+              `Live GPS & 5km geofence updated (Geohash: ${geohash?.slice(0, 7)}...)`
+            );
+            setWorker((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    lat,
+                    lng,
+                    geohash,
+                    serviceArea: {
+                      ...prev.serviceArea,
+                      latitude: lat,
+                      longitude: lng,
+                      lat,
+                      lng,
+                      geohash,
+                    },
+                  }
+                : prev
+            );
+            setTimeout(() => setGpsSuccessMessage(null), 6000);
+          }
+        } catch {
+          setError("Failed to save live location.");
+        } finally {
+          setUpdatingGps(false);
+        }
+      },
+      (err) => {
+        setError(`GPS error: ${err.message}. Please allow location access in your browser.`);
+        setUpdatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const handleVerifyInlineOtp = async (bookingId: string) => {
@@ -434,21 +554,56 @@ export default function WorkerDashboard() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
           {/* Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold font-heading text-text">Worker Dashboard</h1>
-              <p className="text-text-secondary mt-1">Manage your jobs, earnings, and profile</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-3xl font-bold font-heading text-text">Worker Dashboard</h1>
+                <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                  Radar Active (5km)
+                </span>
+              </div>
+              <p className="text-text-secondary mt-1">Manage your jobs, earnings, and live geofence</p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              isLoading={refreshing}
-              leftIcon={<RefreshCw className="w-4 h-4" />}
-            >
-              Refresh
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleUpdateLiveGps}
+                isLoading={updatingGps}
+                leftIcon={<Navigation className="w-4 h-4 text-emerald-600" />}
+                className="border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+              >
+                Sync Live GPS
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRefresh}
+                isLoading={refreshing}
+                leftIcon={<RefreshCw className="w-4 h-4" />}
+              >
+                Refresh
+              </Button>
+            </div>
           </div>
+
+          {/* GPS Success Feedback Toast */}
+          {gpsSuccessMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl p-3 text-xs flex items-center justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                {gpsSuccessMessage}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setGpsSuccessMessage(null)}>
+                Dismiss
+              </Button>
+            </motion.div>
+          )}
 
           {/* Overview Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -579,13 +734,26 @@ export default function WorkerDashboard() {
                         {worker.isAvailable ? "Available for work" : "Unavailable"}
                       </span>
                     </p>
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <span className="text-xs text-text-muted flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-primary" />
+                        {worker.serviceArea?.area || worker.serviceArea?.city || "Mathura"}
+                      </span>
+                      {worker.geohash && (
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                          Geohash: {worker.geohash.slice(0, 7)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <Button
-                    variant={worker.isAvailable ? "outline" : "primary"}
-                    onClick={handleToggleAvailability}
-                  >
-                    {worker.isAvailable ? "Go Offline" : "Go Online"}
-                  </Button>
+                  <div className="flex flex-col sm:flex-row items-center gap-2">
+                    <Button
+                      variant={worker.isAvailable ? "outline" : "primary"}
+                      onClick={handleToggleAvailability}
+                    >
+                      {worker.isAvailable ? "Go Offline" : "Go Online"}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <p className="text-text-muted">Complete your profile to set availability.</p>
@@ -1032,6 +1200,25 @@ export default function WorkerDashboard() {
           </motion.section>
         </div>
       </div>
+
+      {/* Task 3 & 4: Real-Time Incoming Job Alert Modal (Uber/Rapido Driver model) */}
+      <NewJobAlertModal
+        booking={activeAlertBooking}
+        workerCoords={
+          worker?.lat && worker?.lng
+            ? { latitude: worker.lat, longitude: worker.lng }
+            : worker?.serviceArea?.latitude && worker?.serviceArea?.longitude
+            ? { latitude: worker.serviceArea.latitude, longitude: worker.serviceArea.longitude }
+            : undefined
+        }
+        onAccept={handleAcceptBroadcast}
+        onDecline={handleDeclineBroadcast}
+        onExpire={(id) => {
+          setDeclinedBroadcastIds((prev) => new Set(prev).add(id));
+          setActiveAlertBooking(null);
+        }}
+      />
+
       <Footer />
     </main>
   );

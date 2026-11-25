@@ -82,7 +82,7 @@ export default function NotificationPreferencesPage() {
               Notification Settings
             </h1>
             <p className="text-text-secondary max-w-2xl mx-auto">
-              Manage what notifications you receive from KaamWala.
+              Manage what notifications you receive from Kaamigo.
             </p>
           </motion.div>
 

@@ -23,7 +23,7 @@ export interface SplashScreenProps {
   forceShow?: boolean;
 }
 
-const STORAGE_KEY = "kaamwala_splash_shown";
+const STORAGE_KEY = "kamigo_splash_shown";
 
 export default function SplashScreen({
   duration = 1500,
@@ -79,10 +79,10 @@ export default function SplashScreen({
 
   return (
     <div
-      id="kaamwala-splash-screen"
+      id="kamigo-splash-screen"
       role="status"
       aria-live="polite"
-      aria-label="KaamWala is loading"
+      aria-label="Kaamigo is loading"
       onClick={dismiss}
       style={{
         transitionDuration: `${fadeDuration}ms`,
@@ -99,7 +99,7 @@ export default function SplashScreen({
       {/* Ambient background glows */}
       <div
         aria-hidden="true"
-        className="absolute top-1/4 -left-20 w-80 h-80 rounded-full bg-blue-500/10 dark:bg-blue-600/15 blur-3xl pointer-events-none animate-pulse"
+        className="absolute top-1/4 -left-20 w-80 h-80 rounded-full bg-orange-500/10 dark:bg-orange-600/15 blur-3xl pointer-events-none animate-pulse"
       />
       <div
         aria-hidden="true"
@@ -118,14 +118,14 @@ export default function SplashScreen({
           {/* Ambient soft circular glow behind transparent logo */}
           <div
             aria-hidden="true"
-            className="absolute inset-2 rounded-full bg-blue-500/15 dark:bg-blue-400/20 blur-xl pointer-events-none animate-pulse"
+            className="absolute inset-2 rounded-full bg-orange-500/15 dark:bg-orange-400/20 blur-xl pointer-events-none animate-pulse"
           />
 
           {/* Transparent Logo */}
           <div className="relative w-full h-full flex items-center justify-center bg-transparent animate-splash-pulse">
             <Image
               src="/logo.png?v=2"
-              alt="KaamWala Logo"
+              alt="Kaamigo Logo"
               width={112}
               height={112}
               priority
@@ -145,12 +145,12 @@ export default function SplashScreen({
           )}
         >
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
-            <span className="text-[#2563EB] dark:text-blue-500">Kaam</span>
-            <span className="text-[#F59E0B]">Wala</span>
+            <span className="text-slate-900 dark:text-white">Kaami</span>
+            <span className="text-primary">go</span>
           </h1>
 
           <p className="mt-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 tracking-wide">
-            Find Trusted Local Workers Near You
+            Local Services On-Demand
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export default function SplashScreen({
           )}
         >
           <div
-            className="h-full bg-gradient-to-r from-[#2563EB] via-blue-500 to-[#F59E0B] rounded-full animate-splash-progress"
+            className="h-full bg-primary rounded-full animate-splash-progress"
           />
         </div>
 
@@ -174,7 +174,7 @@ export default function SplashScreen({
           )}
         >
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
             Verified
           </span>
           <span>•</span>

@@ -19,7 +19,7 @@ import { db } from "@/lib/firebase";
 import { WorkerDoc, CategoryDoc, CityDoc, CustomerDoc, AdminStats, FirestoreUser, BookingDoc } from "@/types/firestore";
 import { WorkerProfile, Review } from "@/types";
 import { slugify, sanitizeForFirestore } from "@/lib/utils";
-import { Coordinates, haversineDistance, formatDistance as formatDistanceKm } from "@/lib/location";
+import { Coordinates, haversineDistance, formatDistance as formatDistanceKm, calculateGeohash } from "@/lib/location";
 import { getCategoryPricing } from "@/utils/pricingConfig";
 
 export interface FirestoreWorker extends WorkerDoc {
@@ -198,11 +198,48 @@ export async function saveWorkerProfile(
   try {
     const workerRef = doc(db, "workers", workerData.uid);
     const now = new Date();
-    await setDoc(workerRef, sanitizeForFirestore({
-      ...workerData,
-      createdAt: now,
-      updatedAt: now,
-    }));
+
+    // 1. Automatically calculate geohash when latitude and longitude are provided
+    const lat =
+      workerData.lat ??
+      workerData.serviceArea?.latitude ??
+      workerData.serviceArea?.lat;
+    const lng =
+      workerData.lng ??
+      workerData.serviceArea?.longitude ??
+      workerData.serviceArea?.lng;
+
+    let geohash = workerData.geohash || workerData.serviceArea?.geohash;
+    if (lat !== undefined && lng !== undefined) {
+      try {
+        geohash = calculateGeohash(lat, lng);
+      } catch (ghErr) {
+        console.warn("Failed to calculate geohash during saveWorkerProfile:", ghErr);
+      }
+    }
+
+    const updatedServiceArea = workerData.serviceArea
+      ? {
+          ...workerData.serviceArea,
+          ...(lat !== undefined && { latitude: lat, lat }),
+          ...(lng !== undefined && { longitude: lng, lng }),
+          ...(geohash && { geohash }),
+          locationUpdatedAt: workerData.serviceArea.locationUpdatedAt || now,
+        }
+      : workerData.serviceArea;
+
+    await setDoc(
+      workerRef,
+      sanitizeForFirestore({
+        ...workerData,
+        ...(lat !== undefined && { lat }),
+        ...(lng !== undefined && { lng }),
+        ...(geohash && { geohash }),
+        serviceArea: updatedServiceArea,
+        createdAt: now,
+        updatedAt: now,
+      })
+    );
     return { error: null };
   } catch (error: unknown) {
     return { error: (error as Error).message || "Failed to save worker profile." };
@@ -478,14 +515,21 @@ export async function getFeaturedWorkers(count: number = 6): Promise<{ workers: 
   }
 
   try {
-    const snapshot = await getDocs(
-      query(collection(db, "workers"), where("isVerified", "==", true), orderBy("rating", "desc"), limit(count))
-    );
+    let snapshot;
+    try {
+      snapshot = await getDocs(
+        query(collection(db, "workers"), where("isVerified", "==", true), orderBy("rating", "desc"), limit(count))
+      );
+    } catch {
+      snapshot = await getDocs(
+        query(collection(db, "workers"), orderBy("rating", "desc"), limit(count * 2))
+      );
+    }
     const workers = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...(doc.data() as WorkerDoc),
     }));
-    return { workers, error: null };
+    return { workers: workers.slice(0, count), error: null };
   } catch (error: unknown) {
     return { workers: [], error: (error as Error).message || "Failed to fetch workers." };
   }
@@ -507,6 +551,47 @@ export async function updateWorkerAvailability(
     return { error: null };
   } catch (error: unknown) {
     return { error: (error as Error).message || "Failed to update availability." };
+  }
+}
+
+/**
+ * Updates a worker's live location with automatic geohashing.
+ * Synchronizes lat, lng, and geohash across the worker document and serviceArea.
+ */
+export async function updateWorkerLocation(
+  workerId: string,
+  coords: { latitude: number; longitude: number; area?: string; city?: string }
+): Promise<{ error: string | null; geohash?: string }> {
+  if (!db) {
+    return { error: "Firestore is not available." };
+  }
+
+  try {
+    const geohash = calculateGeohash(coords.latitude, coords.longitude);
+    const workerRef = doc(db, "workers", workerId);
+    const now = new Date();
+
+    await updateDoc(
+      workerRef,
+      sanitizeForFirestore({
+        lat: coords.latitude,
+        lng: coords.longitude,
+        geohash,
+        "serviceArea.latitude": coords.latitude,
+        "serviceArea.longitude": coords.longitude,
+        "serviceArea.lat": coords.latitude,
+        "serviceArea.lng": coords.longitude,
+        "serviceArea.geohash": geohash,
+        ...(coords.area && { "serviceArea.area": coords.area }),
+        ...(coords.city && { "serviceArea.city": coords.city }),
+        "serviceArea.locationUpdatedAt": now,
+        updatedAt: now,
+      })
+    );
+
+    return { error: null, geohash };
+  } catch (error: unknown) {
+    return { error: (error as Error).message || "Failed to update worker location." };
   }
 }
 

@@ -13,6 +13,7 @@ import {
   Brush, Flame, Car, Sparkles, Snowflake, Smartphone,
   Laptop, Scissors, Leaf, BrickWall, Search,
   FileText, Trash2, ToggleLeft, ToggleRight,
+
 } from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
@@ -169,12 +170,12 @@ export default function BecomeWorkerPage() {
   const loadFromDraft = <T,>(key: string, fallback: T): T => {
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("kaamwalaWorkerDraft");
+        const saved = localStorage.getItem("kamigoWorkerDraft");
         if (saved) {
           const data = JSON.parse(saved);
           if (data[key]) return { ...fallback, ...data[key] };
         }
-      } catch {}
+      } catch { }
     }
     return fallback;
   };
@@ -297,16 +298,16 @@ export default function BecomeWorkerPage() {
 
   const step1Errors = touched.step1
     ? {
-        fullName: step1Data.fullName.trim() ? "" : "Full name is required",
-        mobile: mobileRegex.test(step1Data.mobile) ? "" : "Enter a valid mobile number",
-        email: emailRegex.test(step1Data.email) ? "" : "Enter a valid email address",
-        gender: step1Data.gender ? "" : "Please select a gender",
-        dob: step1Data.dob ? "" : "Date of birth is required",
-        address: step1Data.address.trim() ? "" : "Address is required",
-        state: step1Data.state ? "" : "Please select a state",
-        city: step1Data.city.trim() ? "" : "City is required",
-        pinCode: pinRegex.test(step1Data.pinCode) ? "" : "Enter a valid 6-digit PIN code",
-      }
+      fullName: step1Data.fullName.trim() ? "" : "Full name is required",
+      mobile: mobileRegex.test(step1Data.mobile) ? "" : "Enter a valid mobile number",
+      email: emailRegex.test(step1Data.email) ? "" : "Enter a valid email address",
+      gender: step1Data.gender ? "" : "Please select a gender",
+      dob: step1Data.dob ? "" : "Date of birth is required",
+      address: step1Data.address.trim() ? "" : "Address is required",
+      state: step1Data.state ? "" : "Please select a state",
+      city: step1Data.city.trim() ? "" : "City is required",
+      pinCode: pinRegex.test(step1Data.pinCode) ? "" : "Enter a valid 6-digit PIN code",
+    }
     : {};
 
   const isStep1Valid =
@@ -458,7 +459,7 @@ export default function BecomeWorkerPage() {
   const handleSaveDraft = () => {
     setIsDraftSaved(true);
     const allData = { step1Data, step2Data, step3Data: { aadhaar: step3Data.aadhaar?.name, pan: step3Data.pan?.name, profilePhoto: step3Data.profilePhoto?.name, experienceCert: step3Data.experienceCert?.name, policeVerification: step3Data.policeVerification?.name }, step4Data };
-    localStorage.setItem("kaamwalaWorkerDraft", JSON.stringify(allData));
+    localStorage.setItem("kamigoWorkerDraft", JSON.stringify(allData));
     setTimeout(() => setIsDraftSaved(false), 2000);
   };
 
@@ -497,7 +498,7 @@ export default function BecomeWorkerPage() {
       alert("Only images and PDF files are allowed");
       return;
     }
-     setStep3Data((prev) => ({ ...prev, [field]: file }));
+    setStep3Data((prev) => ({ ...prev, [field]: file }));
   };
 
   const toggleDay = (day: string) => {
@@ -589,46 +590,42 @@ export default function BecomeWorkerPage() {
   return (
     <main className="min-h-screen bg-surface">
       <div className="min-h-screen flex flex-col lg:flex-row">
-        <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-primary via-primary-700 to-primary-900 overflow-hidden">
-          <div className="absolute inset-0">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl" />
-          </div>
+        <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden">
           <div className="relative z-10 flex flex-col justify-center px-12 max-w-lg">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8 }}
             >
-              <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-8 backdrop-blur-sm">
-                <BookOpen className="w-8 h-8 text-white" fill="white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-8 shadow-xs">
+                <BookOpen className="w-6 h-6 text-white" />
               </div>
 
               <h1 className="text-4xl lg:text-5xl font-bold font-heading text-white mb-4 leading-tight">
                 {currentStep === 1 ? "Personal Information" : currentStep === 2 ? "Professional Details" : currentStep === 3 ? "Verification & Documents" : currentStep === 4 ? "Availability & Service Area" : "Review & Submit"}
               </h1>
 
-              <p className="text-lg text-primary-100 max-w-md mb-8 leading-relaxed">
+              <p className="text-lg text-slate-300 max-w-md mb-8 leading-relaxed">
                 Tell us about your profession, experience, and skills to get started.
               </p>
 
               <div className="space-y-4">
                 {[
-                  { icon: <Tag className="w-5 h-5" />, text: "Select your profession", color: "bg-success/20 text-success" },
-                  { icon: <Zap className="w-5 h-5" />, text: "Add your skills", color: "bg-warning/20 text-warning" },
-                  { icon: <Pencil className="w-5 h-5" />, text: "Write a professional summary", color: "bg-primary-50 text-primary" },
+                  { icon: <Tag className="w-5 h-5 text-emerald-400" />, text: "Select your profession", color: "bg-emerald-950/80 border border-emerald-500/20" },
+                  { icon: <Zap className="w-5 h-5 text-amber-400" />, text: "Add your skills", color: "bg-amber-950/80 border border-amber-500/20" },
+                  { icon: <Pencil className="w-5 h-5 text-primary" />, text: "Write a professional summary", color: "bg-primary-950/80 border border-primary-500/20" },
                 ].map((item, i) => (
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3 + i * 0.15 }}
-                    className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+                    className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/60 rounded-xl px-4 py-3"
                   >
-                    <span className={cn("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", item.color)}>
+                    <span className={cn("w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0", item.color)}>
                       {item.icon}
                     </span>
-                    <span className="text-sm text-white/90">{item.text}</span>
+                    <span className="text-sm text-slate-200">{item.text}</span>
                   </motion.div>
                 ))}
               </div>
@@ -644,8 +641,8 @@ export default function BecomeWorkerPage() {
             className="w-full max-w-lg"
           >
             <div className="lg:hidden mb-6 text-center">
-              <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-primary/25">
-                <BookOpen className="w-7 h-7 text-white" fill="white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mx-auto mb-3 shadow-xs">
+                <BookOpen className="w-6 h-6 text-white" />
               </div>
               <h1 className="text-2xl font-bold font-heading text-text">
                 {currentStep === 1 ? "Personal Information" : currentStep === 2 ? "Professional Details" : currentStep === 3 ? "Verification & Documents" : currentStep === 4 ? "Availability & Service Area" : "Review & Submit"}
@@ -654,10 +651,10 @@ export default function BecomeWorkerPage() {
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl border border-white/30 dark:border-slate-700/40 shadow-2xl shadow-black/10 p-6 sm:p-8"
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-6 sm:p-8"
             >
               <div className="mb-8">
                 <div className="flex items-center justify-between mb-4">
@@ -696,6 +693,7 @@ export default function BecomeWorkerPage() {
 
               <AnimatePresence mode="wait">
                 {isCurrentStep(1) && (
+
                   <motion.div key="step1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.3 }} className="space-y-5">
                     <div>
                       <label htmlFor="fullName" className="block text-sm font-medium text-text mb-2">Full Name <span className="text-danger">*</span></label>
@@ -773,7 +771,7 @@ export default function BecomeWorkerPage() {
                         <div className="relative group">
                           <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
                           <select id="state" value={step1Data.state} onChange={(e) => setStep1Data((prev) => ({ ...prev, state: e.target.value }))} onBlur={() => setTouched((prev) => ({ ...prev, step1: true }))} className={cn("w-full pl-11 pr-9 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", step1Errors.state ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}
-                            >
+                          >
                             <option value="">Select state</option>
                             {INDIAN_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}
                           </select>
@@ -813,360 +811,360 @@ export default function BecomeWorkerPage() {
 
                 {isCurrentStep(2) && (
                   <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-5">
-                  <div>
-                    <label htmlFor="profession" className="block text-sm font-medium text-text mb-2">Primary Profession <span className="text-danger">*</span></label>
-                    <div className="relative group" ref={professionDropdownRef}>
-                      <button type="button" id="profession" onClick={() => setShowProfessionDropdown(!showProfessionDropdown)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text flex items-center justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", step2Errors.profession ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
-                        <span className={cn("flex items-center gap-2", !step2Data.profession && "text-text-muted")}>
-                          {step2Data.profession ? PROFESSION_ICONS[step2Data.profession] : <Briefcase className="w-5 h-5 text-text-muted" />}
-                          {step2Data.profession || "Select your profession"}
-                        </span>
-                        <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showProfessionDropdown && "rotate-180")} />
-                      </button>
-                      <AnimatePresence>
-                        {showProfessionDropdown && (
-                          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="absolute z-20 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-64 overflow-hidden">
-                            <div className="p-2 border-b border-slate-200 dark:border-slate-700">
-                              <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                                <input type="text" placeholder="Search professions..." value={professionSearch} onChange={(e) => setProfessionSearch(e.target.value)} className="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary text-sm text-text placeholder:text-text-muted" autoFocus />
+                    <div>
+                      <label htmlFor="profession" className="block text-sm font-medium text-text mb-2">Primary Profession <span className="text-danger">*</span></label>
+                      <div className="relative group" ref={professionDropdownRef}>
+                        <button type="button" id="profession" onClick={() => setShowProfessionDropdown(!showProfessionDropdown)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text flex items-center justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", step2Errors.profession ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
+                          <span className={cn("flex items-center gap-2", !step2Data.profession && "text-text-muted")}>
+                            {step2Data.profession ? PROFESSION_ICONS[step2Data.profession] : <Briefcase className="w-5 h-5 text-text-muted" />}
+                            {step2Data.profession || "Select your profession"}
+                          </span>
+                          <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showProfessionDropdown && "rotate-180")} />
+                        </button>
+                        <AnimatePresence>
+                          {showProfessionDropdown && (
+                            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="absolute z-20 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-64 overflow-hidden">
+                              <div className="p-2 border-b border-slate-200 dark:border-slate-700">
+                                <div className="relative">
+                                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                                  <input type="text" placeholder="Search professions..." value={professionSearch} onChange={(e) => setProfessionSearch(e.target.value)} className="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary text-sm text-text placeholder:text-text-muted" autoFocus />
+                                </div>
                               </div>
-                            </div>
-                            <div className="overflow-y-auto max-h-48">
-                              {filteredProfessions.length > 0 ? (
-                                filteredProfessions.map((prof) => (
-                                  <button key={prof} type="button" onClick={() => { setStep2Data((prev) => ({ ...prev, profession: prof, skills: [] })); setShowProfessionDropdown(false); setProfessionSearch(""); setTouched((prev) => ({ ...prev, step2: true })); }} className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 text-left transition-colors">
-                                    {PROFESSION_ICONS[prof]}
-                                    <span className="text-sm text-text">{prof}</span>
-                                  </button>
-                                ))
-                              ) : (
-                                <div className="px-4 py-3 text-sm text-text-muted text-center">No profession found</div>
-                )}
+                              <div className="overflow-y-auto max-h-48">
+                                {filteredProfessions.length > 0 ? (
+                                  filteredProfessions.map((prof) => (
+                                    <button key={prof} type="button" onClick={() => { setStep2Data((prev) => ({ ...prev, profession: prof, skills: [] })); setShowProfessionDropdown(false); setProfessionSearch(""); setTouched((prev) => ({ ...prev, step2: true })); }} className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 text-left transition-colors">
+                                      {PROFESSION_ICONS[prof]}
+                                      <span className="text-sm text-text">{prof}</span>
+                                    </button>
+                                  ))
+                                ) : (
+                                  <div className="px-4 py-3 text-sm text-text-muted text-center">No profession found</div>
+                                )}
 
-                {isCurrentStep(3) && (
-                  <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-5">
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-2">Aadhaar Card Upload <span className="text-danger">*</span></label>
-                      <UploadCard label="Upload Aadhaar" icon={<FileText className="w-6 h-6 text-primary" />} file={step3Data.aadhaar} onUpload={handleFileUpload("aadhaar")} onDrop={handleDrop("aadhaar")} onRemove={() => handleRemoveFile("aadhaar")} required />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-2">PAN Card Upload <span className="text-text-muted">(Optional)</span></label>
-                      <UploadCard label="Upload PAN Card" icon={<FileText className="w-6 h-6 text-secondary" />} file={step3Data.pan} onUpload={handleFileUpload("pan")} onDrop={handleDrop("pan")} onRemove={() => handleRemoveFile("pan")} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-2">Profile Photo Upload <span className="text-danger">*</span></label>
-                      <UploadCard label="Upload Profile Photo" icon={<Camera className="w-6 h-6 text-success" />} file={step3Data.profilePhoto} onUpload={handleFileUpload("profilePhoto")} onDrop={handleDrop("profilePhoto")} onRemove={() => handleRemoveFile("profilePhoto")} required />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-2">Experience Certificate Upload <span className="text-text-muted">(Optional)</span></label>
-                      <UploadCard label="Upload Experience Certificate" icon={<Award className="w-6 h-6 text-warning" />} file={step3Data.experienceCert} onUpload={handleFileUpload("experienceCert")} onDrop={handleDrop("experienceCert")} onRemove={() => handleRemoveFile("experienceCert")} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-2">Police Verification Upload <span className="text-text-muted">(Optional)</span></label>
-                      <UploadCard label="Upload Police Verification" icon={<ShieldCheck className="w-6 h-6 text-info" />} file={step3Data.policeVerification} onUpload={handleFileUpload("policeVerification")} onDrop={handleDrop("policeVerification")} onRemove={() => handleRemoveFile("policeVerification")} />
-                    </div>
-                  </motion.div>
-                )}
+                                {isCurrentStep(3) && (
+                                  <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-5">
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Aadhaar Card Upload <span className="text-danger">*</span></label>
+                                      <UploadCard label="Upload Aadhaar" icon={<FileText className="w-6 h-6 text-primary" />} file={step3Data.aadhaar} onUpload={handleFileUpload("aadhaar")} onDrop={handleDrop("aadhaar")} onRemove={() => handleRemoveFile("aadhaar")} required />
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">PAN Card Upload <span className="text-text-muted">(Optional)</span></label>
+                                      <UploadCard label="Upload PAN Card" icon={<FileText className="w-6 h-6 text-secondary" />} file={step3Data.pan} onUpload={handleFileUpload("pan")} onDrop={handleDrop("pan")} onRemove={() => handleRemoveFile("pan")} />
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Profile Photo Upload <span className="text-danger">*</span></label>
+                                      <UploadCard label="Upload Profile Photo" icon={<Camera className="w-6 h-6 text-success" />} file={step3Data.profilePhoto} onUpload={handleFileUpload("profilePhoto")} onDrop={handleDrop("profilePhoto")} onRemove={() => handleRemoveFile("profilePhoto")} required />
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Experience Certificate Upload <span className="text-text-muted">(Optional)</span></label>
+                                      <UploadCard label="Upload Experience Certificate" icon={<Award className="w-6 h-6 text-warning" />} file={step3Data.experienceCert} onUpload={handleFileUpload("experienceCert")} onDrop={handleDrop("experienceCert")} onRemove={() => handleRemoveFile("experienceCert")} />
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Police Verification Upload <span className="text-text-muted">(Optional)</span></label>
+                                      <UploadCard label="Upload Police Verification" icon={<ShieldCheck className="w-6 h-6 text-info" />} file={step3Data.policeVerification} onUpload={handleFileUpload("policeVerification")} onDrop={handleDrop("policeVerification")} onRemove={() => handleRemoveFile("policeVerification")} />
+                                    </div>
+                                  </motion.div>
+                                )}
 
-                {isCurrentStep(4) && (
-                  <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label htmlFor="step4-state" className="block text-sm font-medium text-text mb-2">State <span className="text-danger">*</span></label>
-                        <div className="relative group">
-                          <select id="step4-state" value={step4Data.state} onChange={(e) => setStep4Data((prev) => ({ ...prev, state: e.target.value }))} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", touched.step4 && !step4Data.state ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
-                            <option value="">Select state</option>
-                            {INDIAN_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}
-                          </select>
+                                {isCurrentStep(4) && (
+                                  <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div>
+                                        <label htmlFor="step4-state" className="block text-sm font-medium text-text mb-2">State <span className="text-danger">*</span></label>
+                                        <div className="relative group">
+                                          <select id="step4-state" value={step4Data.state} onChange={(e) => setStep4Data((prev) => ({ ...prev, state: e.target.value }))} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", touched.step4 && !step4Data.state ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
+                                            <option value="">Select state</option>
+                                            {INDIAN_STATES.map((s) => (<option key={s} value={s}>{s}</option>))}
+                                          </select>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label htmlFor="step4-city" className="block text-sm font-medium text-text mb-2">City <span className="text-danger">*</span></label>
+                                        <input id="step4-city" type="text" value={step4Data.city} onChange={(e) => setStep4Data((prev) => ({ ...prev, city: e.target.value }))} placeholder="Enter city" className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", touched.step4 && !step4Data.city ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
+                                      </div>
+                                      <div>
+                                        <label htmlFor="step4-pinCode" className="block text-sm font-medium text-text mb-2">PIN Code <span className="text-danger">*</span></label>
+                                        <input id="step4-pinCode" type="text" maxLength={6} value={step4Data.pinCode} onChange={(e) => setStep4Data((prev) => ({ ...prev, pinCode: e.target.value.replace(/\D/g, "").slice(0, 6) }))} placeholder="6 digits" className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", touched.step4 && !/^\d{6}$/.test(step4Data.pinCode) ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Service Radius: {step4Data.serviceRadius} km</label>
+                                      <input type="range" min="5" max="50" value={step4Data.serviceRadius} onChange={(e) => setStep4Data((prev) => ({ ...prev, serviceRadius: parseInt(e.target.value) }))} className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer slider" />
+                                      <div className="flex justify-between text-xs text-text-muted mt-1">
+                                        <span>5 km</span><span>50 km</span>
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm font-medium text-text mb-2">Available Days</label>
+                                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        {WEEKDAYS.map((day) => (
+                                          <button key={day} type="button" onClick={() => toggleDay(day)} className={cn("py-2 px-3 rounded-xl border text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40", step4Data.availableDays.includes(day) ? "border-primary bg-primary-50 dark:bg-primary-950 text-primary" : "border-slate-200 dark:border-slate-700 text-text-muted hover:bg-slate-50 dark:hover:bg-slate-700")}>
+                                            {day.slice(0, 3)}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                      <div>
+                                        <label htmlFor="work-start" className="block text-sm font-medium text-text mb-2">Working Hours Start</label>
+                                        <input id="work-start" type="time" value={step4Data.workingHours.start} onChange={(e) => setStep4Data((prev) => ({ ...prev, workingHours: { ...prev.workingHours, start: e.target.value } }))} className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm text-text" />
+                                      </div>
+                                      <div>
+                                        <label htmlFor="work-end" className="block text-sm font-medium text-text mb-2">Working Hours End</label>
+                                        <input id="work-end" type="time" value={step4Data.workingHours.end} onChange={(e) => setStep4Data((prev) => ({ ...prev, workingHours: { ...prev.workingHours, end: e.target.value } }))} className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm text-text" />
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                      <div>
+                                        <span className="text-sm font-medium text-text">Emergency Service</span>
+                                        <p className="text-xs text-text-muted">Available for emergency calls</p>
+                                      </div>
+                                      <button type="button" onClick={() => setStep4Data((prev) => ({ ...prev, emergencyService: !prev.emergencyService }))} className={cn("relative inline-flex h-6 w-11 items-center rounded-full transition-colors", step4Data.emergencyService ? "bg-primary" : "bg-slate-300 dark:bg-slate-600")}>
+                                        <span className="sr-only">Emergency service</span>
+                                        <span className={cn("absolute inline-block w-5 h-5 transform rounded-full bg-white transition-transform", step4Data.emergencyService ? "translate-x-5" : "translate-x-1")}>
+                                          {step4Data.emergencyService ? <ToggleRight className="w-4 h-4 text-primary" /> : <ToggleLeft className="w-4 h-4 text-text-muted" />}
+                                        </span>
+                                      </button>
+                                    </div>
+
+                                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                      <div>
+                                        <span className="text-sm font-medium text-text">Home Visit</span>
+                                        <p className="text-xs text-text-muted">Offer on-site service at customer location</p>
+                                      </div>
+                                      <button type="button" onClick={() => setStep4Data((prev) => ({ ...prev, homeVisit: !prev.homeVisit }))} className={cn("relative inline-flex h-6 w-11 items-center rounded-full transition-colors", step4Data.homeVisit ? "bg-primary" : "bg-slate-300 dark:bg-slate-600")}>
+                                        <span className="sr-only">Home visit</span>
+                                        <span className={cn("absolute inline-block w-5 h-5 transform rounded-full bg-white transition-transform", step4Data.homeVisit ? "translate-x-5" : "translate-x-1")}>
+                                          {step4Data.homeVisit ? <ToggleRight className="w-4 h-4 text-primary" /> : <ToggleLeft className="w-4 h-4 text-text-muted" />}
+                                        </span>
+                                      </button>
+                                    </div>
+                                  </motion.div>
+                                )}
+
+                                {isCurrentStep(5) && (
+                                  <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-6">
+                                    <div className="space-y-4">
+                                      <h3 className="text-lg font-semibold text-text">Personal Details</h3>
+                                      <div className="grid grid-cols-2 gap-2 text-sm">
+                                        <div><span className="text-text-muted">Name</span><span className="text-text font-medium">:</span> {step1Data.fullName}</div>
+                                        <div><span className="text-text-muted">Mobile</span><span className="text-text font-medium">:</span> {step1Data.mobile}</div>
+                                        <div><span className="text-text-muted">Email</span><span className="text-text font-medium">:</span> {step1Data.email}</div>
+                                        <div><span className="text-text-muted">Gender</span><span className="text-text font-medium">:</span> {step1Data.gender}</div>
+                                        <div><span className="text-text-muted">DOB</span><span className="text-text font-medium">:</span> {step1Data.dob}</div>
+                                        <div><span className="text-text-muted">State / City</span><span className="text-text font-medium">:</span> {step1Data.state} / {step1Data.city}</div>
+                                      </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                      <h3 className="text-lg font-semibold text-text">Professional Details</h3>
+                                      <div className="grid grid-cols-2 gap-2 text-sm">
+                                        <div><span className="text-text-muted">Profession</span><span className="text-text font-medium">:</span> {step2Data.profession}</div>
+                                        <div><span className="text-text-muted">Experience</span><span className="text-text font-medium">:</span> {step2Data.experience} years</div>
+                                        {step2Data.education && <div><span className="text-text-muted">Education</span><span className="text-text font-medium">:</span> {step2Data.education}</div>}
+                                        <div><span className="text-text-muted">Skills</span><span className="text-text font-medium">:</span> {step2Data.skills.join(", ") || "None selected"}</div>
+                                        <div><span className="text-text-muted">Languages</span><span className="text-text font-medium">:</span> {step2Data.languages.join(", ")}</div>
+                                        {step2Data.about && <div className="col-span-2"><span className="text-text-muted">About</span><span className="text-text font-medium">:</span> {step2Data.about}</div>}
+                                      </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                      <h3 className="text-lg font-semibold text-text">Documents</h3>
+                                      <div className="grid grid-cols-2 gap-2 text-sm">
+                                        <div><span className="text-text-muted">Aadhaar</span><span className="text-text font-medium">:</span> {step3Data.aadhaar?.name || "Not uploaded"}</div>
+                                        <div><span className="text-text-muted">PAN</span><span className="text-text font-medium">:</span> {step3Data.pan?.name || "Not uploaded"}</div>
+                                        <div><span className="text-text-muted">Profile Photo</span><span className="text-text font-medium">:</span> {step3Data.profilePhoto?.name || "Not uploaded"}</div>
+                                        <div><span className="text-text-muted">Experience Cert</span><span className="text-text font-medium">:</span> {step3Data.experienceCert?.name || "Not uploaded"}</div>
+                                      </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                      <h3 className="text-lg font-semibold text-text">Service Area & Availability</h3>
+                                      <div className="grid grid-cols-2 gap-2 text-sm">
+                                        <div><span className="text-text-muted">State</span><span className="text-text font-medium">:</span> {step4Data.state || "Not set"}</div>
+                                        <div><span className="text-text-muted">City</span><span className="text-text font-medium">:</span> {step4Data.city || "Not set"}</div>
+                                        <div><span className="text-text-muted">PIN Code</span><span className="text-text font-medium">:</span> {step4Data.pinCode || "Not set"}</div>
+                                        <div><span className="text-text-muted">Service Radius</span><span className="text-text font-medium">:</span> {step4Data.serviceRadius} km</div>
+                                        <div><span className="text-text-muted">Available Days</span><span className="text-text font-medium">:</span> {step4Data.availableDays.join(", ") || "None selected"}</div>
+                                        <div><span className="text-text-muted">Working Hours</span><span className="text-text font-medium">:</span> {step4Data.workingHours.start} - {step4Data.workingHours.end}</div>
+                                        <div><span className="text-text-muted">Emergency Service</span><span className="text-text font-medium">:</span> {step4Data.emergencyService ? "Yes" : "No"}</div>
+                                        <div><span className="text-text-muted">Home Visit</span><span className="text-text font-medium">:</span> {step4Data.homeVisit ? "Yes" : "No"}</div>
+                                      </div>
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                      <AnimatePresence>
+                        {step2Errors.profession && (
+                          <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.profession}</motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div>
+                      <label htmlFor="experience" className="block text-sm font-medium text-text mb-2">Years of Experience <span className="text-danger">*</span></label>
+                      <div className="relative group">
+                        <select id="experience" value={step2Data.experience} onChange={(e) => setStep2Data((prev) => ({ ...prev, experience: e.target.value }))} onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", step2Errors.experience ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
+                          <option value="">Select experience</option>
+                          <option value="0-1">0-1 years</option>
+                          <option value="2-5">2-5 years</option>
+                          <option value="5-10">5-10 years</option>
+                          <option value="10+">10+ years</option>
+                        </select>
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
                         </div>
                       </div>
-                      <div>
-                        <label htmlFor="step4-city" className="block text-sm font-medium text-text mb-2">City <span className="text-danger">*</span></label>
-                        <input id="step4-city" type="text" value={step4Data.city} onChange={(e) => setStep4Data((prev) => ({ ...prev, city: e.target.value }))} placeholder="Enter city" className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", touched.step4 && !step4Data.city ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
-                      </div>
-                      <div>
-                        <label htmlFor="step4-pinCode" className="block text-sm font-medium text-text mb-2">PIN Code <span className="text-danger">*</span></label>
-                        <input id="step4-pinCode" type="text" maxLength={6} value={step4Data.pinCode} onChange={(e) => setStep4Data((prev) => ({ ...prev, pinCode: e.target.value.replace(/\D/g, "").slice(0, 6) }))} placeholder="6 digits" className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", touched.step4 && !/^\d{6}$/.test(step4Data.pinCode) ? "border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
+                      <AnimatePresence>
+                        {step2Errors.experience && (
+                          <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.experience}</motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div>
+                      <label htmlFor="education" className="block text-sm font-medium text-text mb-2">Education <span className="text-text-muted">(Optional)</span></label>
+                      <div className="relative group">
+                        <GraduationCap className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
+                        <input id="education" type="text" value={step2Data.education} onChange={(e) => setStep2Data((prev) => ({ ...prev, education: e.target.value }))} placeholder="e.g. Diploma in Electrical Engineering" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-text text-sm placeholder:text-text-muted" />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-text mb-2">Service Radius: {step4Data.serviceRadius} km</label>
-                      <input type="range" min="5" max="50" value={step4Data.serviceRadius} onChange={(e) => setStep4Data((prev) => ({ ...prev, serviceRadius: parseInt(e.target.value) }))} className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer slider" />
-                      <div className="flex justify-between text-xs text-text-muted mt-1">
-                        <span>5 km</span><span>50 km</span>
+                      <label htmlFor="hourlyRate" className="block text-sm font-medium text-text mb-2">Hourly Rate (₹) <span className="text-danger">*</span></label>
+                      <div className="relative group">
+                        <Tag className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
+                        <input
+                          id="hourlyRate"
+                          type="number"
+                          min="0"
+                          value={step2Data.hourlyRate || ""}
+                          onChange={(e) => setStep2Data((prev) => ({ ...prev, hourlyRate: parseInt(e.target.value) || 0 }))}
+                          onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))}
+                          placeholder="e.g. 350"
+                          className={cn("w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", step2Errors.hourlyRate ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}
+                        />
+                      </div>
+                      <AnimatePresence>
+                        {step2Errors.hourlyRate && (
+                          <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.hourlyRate}</motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div>
+                      <label htmlFor="minVisitCharge" className="block text-sm font-medium text-text mb-2">Minimum Visit Charge (₹) <span className="text-text-muted">(Optional)</span></label>
+                      <div className="relative group">
+                        <Tag className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
+                        <input
+                          id="minVisitCharge"
+                          type="number"
+                          min="0"
+                          value={step2Data.minVisitCharge || ""}
+                          onChange={(e) => setStep2Data((prev) => ({ ...prev, minVisitCharge: parseInt(e.target.value) || 0 }))}
+                          placeholder="e.g. 200"
+                          className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-text text-sm placeholder:text-text-muted"
+                        />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-text mb-2">Available Days</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {WEEKDAYS.map((day) => (
-                          <button key={day} type="button" onClick={() => toggleDay(day)} className={cn("py-2 px-3 rounded-xl border text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40", step4Data.availableDays.includes(day) ? "border-primary bg-primary-50 dark:bg-primary-950 text-primary" : "border-slate-200 dark:border-slate-700 text-text-muted hover:bg-slate-50 dark:hover:bg-slate-700")}>
-                            {day.slice(0, 3)}
-                          </button>
-                        ))}
+                      <label className="block text-sm font-medium text-text mb-2">Skills <span className="text-text-muted">(Select all that apply)</span></label>
+                      <div className="relative">
+                        <button type="button" onClick={() => setShowSkillPicker(!showSkillPicker)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border text-left text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40 flex items-center justify-between", step2Data.skills.length > 0 ? "border-primary/30 bg-primary-50 dark:bg-primary-950" : "border-slate-200 dark:border-slate-700")}>
+                          <span className={cn(step2Data.skills.length === 0 && "text-text-muted")}>{step2Data.skills.length > 0 ? `${step2Data.skills.length} skill(s) selected` : "Select skills..."}</span>
+                          <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showSkillPicker && "rotate-180")} />
+                        </button>
+                        <AnimatePresence>
+                          {showSkillPicker && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-48 overflow-y-auto scrollbar-hide">
+                              {professionSkills.map((skill) => (
+                                <label key={skill} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors">
+                                  <input type="checkbox" checked={step2Data.skills.includes(skill)} onChange={() => toggleSkill(skill)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40" />
+                                  <span className="text-sm text-text">{skill}</span>
+                                </label>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
+                      {step2Data.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {step2Data.skills.map((skill) => (
+                            <span key={skill} className="inline-flex items-center gap-1 px-3 py-1 bg-primary-50 dark:bg-primary-950 text-primary text-xs font-medium rounded-full">{skill}<button type="button" onClick={() => toggleSkill(skill)} className="hover:text-danger transition-colors"><X className="w-3 h-3" /></button></span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="work-start" className="block text-sm font-medium text-text mb-2">Working Hours Start</label>
-                        <input id="work-start" type="time" value={step4Data.workingHours.start} onChange={(e) => setStep4Data((prev) => ({ ...prev, workingHours: { ...prev.workingHours, start: e.target.value } }))} className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm text-text" />
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-2">Languages <span className="text-text-muted">(Select all that apply)</span></label>
+                      <div className="relative">
+                        <button type="button" onClick={() => setShowLanguagePicker(!showLanguagePicker)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border text-left text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40 flex items-center justify-between", step2Data.languages.length > 0 ? "border-primary/30 bg-primary-50 dark:bg-primary-950" : "border-slate-200 dark:border-slate-700")}>
+                          <span className={cn(step2Data.languages.length === 0 && "text-text-muted")}>{step2Data.languages.length > 0 ? `${step2Data.languages.length} language(s) selected` : "Select languages..."}</span>
+                          <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showLanguagePicker && "rotate-180")} />
+                        </button>
+                        <AnimatePresence>
+                          {showLanguagePicker && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl">
+                              {["Hindi", "English", "Bengali", "Tamil", "Telugu", "Marathi", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Urdu", "Santali", "Other"].map((lang) => (
+                                <label key={lang} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors">
+                                  <input type="checkbox" checked={step2Data.languages.includes(lang)} onChange={() => toggleLanguage(lang)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40" />
+                                  <span className="text-sm text-text">{lang}</span>
+                                </label>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
-                      <div>
-                        <label htmlFor="work-end" className="block text-sm font-medium text-text mb-2">Working Hours End</label>
-                        <input id="work-end" type="time" value={step4Data.workingHours.end} onChange={(e) => setStep4Data((prev) => ({ ...prev, workingHours: { ...prev.workingHours, end: e.target.value } }))} className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm text-text" />
-                      </div>
+                      {step2Data.languages.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {step2Data.languages.map((lang) => (
+                            <span key={lang} className="inline-flex items-center gap-1 px-3 py-1 bg-secondary-50 text-secondary text-xs font-medium rounded-full"><Languages className="w-3 h-3" />{lang}<button type="button" onClick={() => toggleLanguage(lang)} className="hover:text-danger transition-colors"><X className="w-3 h-3" /></button></span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-                      <div>
-                        <span className="text-sm font-medium text-text">Emergency Service</span>
-                        <p className="text-xs text-text-muted">Available for emergency calls</p>
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label htmlFor="about" className="block text-sm font-medium text-text">About Yourself</label>
+                        <span className={cn("text-xs font-medium", aboutCharCount < 20 && aboutCharCount > 0 ? "text-danger" : aboutCharCount >= 20 ? "text-success" : "text-text-muted")}>{aboutCharCount}/{maxAboutLength}{aboutCharCount > 0 && aboutCharCount < 20 && <span> {'-'} min 20 chars</span>}</span>
                       </div>
-                      <button type="button" onClick={() => setStep4Data((prev) => ({ ...prev, emergencyService: !prev.emergencyService }))} className={cn("relative inline-flex h-6 w-11 items-center rounded-full transition-colors", step4Data.emergencyService ? "bg-primary" : "bg-slate-300 dark:bg-slate-600")}>
-                        <span className="sr-only">Emergency service</span>
-                        <span className={cn("absolute inline-block w-5 h-5 transform rounded-full bg-white transition-transform", step4Data.emergencyService ? "translate-x-5" : "translate-x-1")}>
-                          {step4Data.emergencyService ? <ToggleRight className="w-4 h-4 text-primary" /> : <ToggleLeft className="w-4 h-4 text-text-muted" />}
-                        </span>
-                      </button>
-                    </div>
-
-                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-                      <div>
-                        <span className="text-sm font-medium text-text">Home Visit</span>
-                        <p className="text-xs text-text-muted">Offer on-site service at customer location</p>
-                      </div>
-                      <button type="button" onClick={() => setStep4Data((prev) => ({ ...prev, homeVisit: !prev.homeVisit }))} className={cn("relative inline-flex h-6 w-11 items-center rounded-full transition-colors", step4Data.homeVisit ? "bg-primary" : "bg-slate-300 dark:bg-slate-600")}>
-                        <span className="sr-only">Home visit</span>
-                        <span className={cn("absolute inline-block w-5 h-5 transform rounded-full bg-white transition-transform", step4Data.homeVisit ? "translate-x-5" : "translate-x-1")}>
-                          {step4Data.homeVisit ? <ToggleRight className="w-4 h-4 text-primary" /> : <ToggleLeft className="w-4 h-4 text-text-muted" />}
-                        </span>
-                      </button>
+                      <textarea id="about" value={step2Data.about} onChange={(e) => setStep2Data((prev) => ({ ...prev, about: e.target.value.slice(0, maxAboutLength) }))} onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))} placeholder="Write a brief professional summary describing your experience and expertise..." rows={4} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm resize-none", aboutCharCount > 0 && aboutCharCount < 20 ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
+                      <AnimatePresence>
+                        {step2Errors.about && (
+                          <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.about}</motion.p>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </motion.div>
-                )}
-
-                {isCurrentStep(5) && (
-                  <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="space-y-6">
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-text">Personal Details</h3>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div><span className="text-text-muted">Name</span><span className="text-text font-medium">:</span> {step1Data.fullName}</div>
-                        <div><span className="text-text-muted">Mobile</span><span className="text-text font-medium">:</span> {step1Data.mobile}</div>
-                        <div><span className="text-text-muted">Email</span><span className="text-text font-medium">:</span> {step1Data.email}</div>
-                        <div><span className="text-text-muted">Gender</span><span className="text-text font-medium">:</span> {step1Data.gender}</div>
-                        <div><span className="text-text-muted">DOB</span><span className="text-text font-medium">:</span> {step1Data.dob}</div>
-                        <div><span className="text-text-muted">State / City</span><span className="text-text font-medium">:</span> {step1Data.state} / {step1Data.city}</div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-text">Professional Details</h3>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div><span className="text-text-muted">Profession</span><span className="text-text font-medium">:</span> {step2Data.profession}</div>
-                        <div><span className="text-text-muted">Experience</span><span className="text-text font-medium">:</span> {step2Data.experience} years</div>
-                        {step2Data.education && <div><span className="text-text-muted">Education</span><span className="text-text font-medium">:</span> {step2Data.education}</div>}
-                        <div><span className="text-text-muted">Skills</span><span className="text-text font-medium">:</span> {step2Data.skills.join(", ") || "None selected"}</div>
-                        <div><span className="text-text-muted">Languages</span><span className="text-text font-medium">:</span> {step2Data.languages.join(", ")}</div>
-                        {step2Data.about && <div className="col-span-2"><span className="text-text-muted">About</span><span className="text-text font-medium">:</span> {step2Data.about}</div>}
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-text">Documents</h3>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div><span className="text-text-muted">Aadhaar</span><span className="text-text font-medium">:</span> {step3Data.aadhaar?.name || "Not uploaded"}</div>
-                        <div><span className="text-text-muted">PAN</span><span className="text-text font-medium">:</span> {step3Data.pan?.name || "Not uploaded"}</div>
-                        <div><span className="text-text-muted">Profile Photo</span><span className="text-text font-medium">:</span> {step3Data.profilePhoto?.name || "Not uploaded"}</div>
-                        <div><span className="text-text-muted">Experience Cert</span><span className="text-text font-medium">:</span> {step3Data.experienceCert?.name || "Not uploaded"}</div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-text">Service Area & Availability</h3>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div><span className="text-text-muted">State</span><span className="text-text font-medium">:</span> {step4Data.state || "Not set"}</div>
-                        <div><span className="text-text-muted">City</span><span className="text-text font-medium">:</span> {step4Data.city || "Not set"}</div>
-                        <div><span className="text-text-muted">PIN Code</span><span className="text-text font-medium">:</span> {step4Data.pinCode || "Not set"}</div>
-                        <div><span className="text-text-muted">Service Radius</span><span className="text-text font-medium">:</span> {step4Data.serviceRadius} km</div>
-                        <div><span className="text-text-muted">Available Days</span><span className="text-text font-medium">:</span> {step4Data.availableDays.join(", ") || "None selected"}</div>
-                        <div><span className="text-text-muted">Working Hours</span><span className="text-text font-medium">:</span> {step4Data.workingHours.start} - {step4Data.workingHours.end}</div>
-                        <div><span className="text-text-muted">Emergency Service</span><span className="text-text font-medium">:</span> {step4Data.emergencyService ? "Yes" : "No"}</div>
-                        <div><span className="text-text-muted">Home Visit</span><span className="text-text font-medium">:</span> {step4Data.homeVisit ? "Yes" : "No"}</div>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    <AnimatePresence>
-                      {step2Errors.profession && (
-                        <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.profession}</motion.p>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  <div>
-                    <label htmlFor="experience" className="block text-sm font-medium text-text mb-2">Years of Experience <span className="text-danger">*</span></label>
-                    <div className="relative group">
-                      <select id="experience" value={step2Data.experience} onChange={(e) => setStep2Data((prev) => ({ ...prev, experience: e.target.value }))} onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm", step2Errors.experience ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}>
-                        <option value="">Select experience</option>
-                        <option value="0-1">0-1 years</option>
-                        <option value="2-5">2-5 years</option>
-                        <option value="5-10">5-10 years</option>
-                        <option value="10+">10+ years</option>
-                      </select>
-                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-                      </div>
-                    </div>
-                    <AnimatePresence>
-                      {step2Errors.experience && (
-                        <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.experience}</motion.p>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  <div>
-                    <label htmlFor="education" className="block text-sm font-medium text-text mb-2">Education <span className="text-text-muted">(Optional)</span></label>
-                    <div className="relative group">
-                      <GraduationCap className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
-                      <input id="education" type="text" value={step2Data.education} onChange={(e) => setStep2Data((prev) => ({ ...prev, education: e.target.value }))} placeholder="e.g. Diploma in Electrical Engineering" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-text text-sm placeholder:text-text-muted" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="hourlyRate" className="block text-sm font-medium text-text mb-2">Hourly Rate (₹) <span className="text-danger">*</span></label>
-                    <div className="relative group">
-                      <Tag className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
-                      <input
-                        id="hourlyRate"
-                        type="number"
-                        min="0"
-                        value={step2Data.hourlyRate || ""}
-                        onChange={(e) => setStep2Data((prev) => ({ ...prev, hourlyRate: parseInt(e.target.value) || 0 }))}
-                        onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))}
-                        placeholder="e.g. 350"
-                        className={cn("w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm placeholder:text-text-muted", step2Errors.hourlyRate ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")}
-                      />
-                    </div>
-                    <AnimatePresence>
-                      {step2Errors.hourlyRate && (
-                        <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.hourlyRate}</motion.p>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  <div>
-                    <label htmlFor="minVisitCharge" className="block text-sm font-medium text-text mb-2">Minimum Visit Charge (₹) <span className="text-text-muted">(Optional)</span></label>
-                    <div className="relative group">
-                      <Tag className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
-                      <input
-                        id="minVisitCharge"
-                        type="number"
-                        min="0"
-                        value={step2Data.minVisitCharge || ""}
-                        onChange={(e) => setStep2Data((prev) => ({ ...prev, minVisitCharge: parseInt(e.target.value) || 0 }))}
-                        placeholder="e.g. 200"
-                        className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all text-text text-sm placeholder:text-text-muted"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-2">Skills <span className="text-text-muted">(Select all that apply)</span></label>
-                    <div className="relative">
-                      <button type="button" onClick={() => setShowSkillPicker(!showSkillPicker)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border text-left text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40 flex items-center justify-between", step2Data.skills.length > 0 ? "border-primary/30 bg-primary-50 dark:bg-primary-950" : "border-slate-200 dark:border-slate-700")}>
-                        <span className={cn(step2Data.skills.length === 0 && "text-text-muted")}>{step2Data.skills.length > 0 ? `${step2Data.skills.length} skill(s) selected` : "Select skills..."}</span>
-                        <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showSkillPicker && "rotate-180")} />
-                      </button>
-                      <AnimatePresence>
-                        {showSkillPicker && (
-                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-48 overflow-y-auto scrollbar-hide">
-                            {professionSkills.map((skill) => (
-                              <label key={skill} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors">
-                                <input type="checkbox" checked={step2Data.skills.includes(skill)} onChange={() => toggleSkill(skill)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40" />
-                                <span className="text-sm text-text">{skill}</span>
-                              </label>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    {step2Data.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {step2Data.skills.map((skill) => (
-                          <span key={skill} className="inline-flex items-center gap-1 px-3 py-1 bg-primary-50 dark:bg-primary-950 text-primary text-xs font-medium rounded-full">{skill}<button type="button" onClick={() => toggleSkill(skill)} className="hover:text-danger transition-colors"><X className="w-3 h-3" /></button></span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-2">Languages <span className="text-text-muted">(Select all that apply)</span></label>
-                    <div className="relative">
-                      <button type="button" onClick={() => setShowLanguagePicker(!showLanguagePicker)} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border text-left text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40 flex items-center justify-between", step2Data.languages.length > 0 ? "border-primary/30 bg-primary-50 dark:bg-primary-950" : "border-slate-200 dark:border-slate-700")}>
-                        <span className={cn(step2Data.languages.length === 0 && "text-text-muted")}>{step2Data.languages.length > 0 ? `${step2Data.languages.length} language(s) selected` : "Select languages..."}</span>
-                        <ChevronDown className={cn("w-4 h-4 text-text-muted transition-transform duration-200", showLanguagePicker && "rotate-180")} />
-                      </button>
-                      <AnimatePresence>
-                        {showLanguagePicker && (
-                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl">
-                            {["Hindi", "English", "Bengali", "Tamil", "Telugu", "Marathi", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Urdu", "Santali", "Other"].map((lang) => (
-                              <label key={lang} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors">
-                                <input type="checkbox" checked={step2Data.languages.includes(lang)} onChange={() => toggleLanguage(lang)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40" />
-                                <span className="text-sm text-text">{lang}</span>
-                              </label>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    {step2Data.languages.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {step2Data.languages.map((lang) => (
-                          <span key={lang} className="inline-flex items-center gap-1 px-3 py-1 bg-secondary-50 text-secondary text-xs font-medium rounded-full"><Languages className="w-3 h-3" />{lang}<button type="button" onClick={() => toggleLanguage(lang)} className="hover:text-danger transition-colors"><X className="w-3 h-3" /></button></span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label htmlFor="about" className="block text-sm font-medium text-text">About Yourself</label>
-                      <span className={cn("text-xs font-medium", aboutCharCount < 20 && aboutCharCount > 0 ? "text-danger" : aboutCharCount >= 20 ? "text-success" : "text-text-muted")}>{aboutCharCount}/{maxAboutLength}{aboutCharCount > 0 && aboutCharCount < 20 && <span> {'-'} min 20 chars</span>}</span>
-                    </div>
-                    <textarea id="about" value={step2Data.about} onChange={(e) => setStep2Data((prev) => ({ ...prev, about: e.target.value.slice(0, maxAboutLength) }))} onBlur={() => setTouched((prev) => ({ ...prev, step2: true }))} placeholder="Write a brief professional summary describing your experience and expertise..." rows={4} className={cn("w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm resize-none", aboutCharCount > 0 && aboutCharCount < 20 ? "border-danger focus:ring-danger/40 focus:border-danger" : "border-slate-200 dark:border-slate-700 focus:border-primary")} />
-                    <AnimatePresence>
-                      {step2Errors.about && (
-                        <motion.p initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -4, height: 0 }} className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden" role="alert"><AlertCircle className="w-3 h-3 flex-shrink-0" />{step2Errors.about}</motion.p>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
                 )}
               </AnimatePresence>
 
               <div className="mt-8 flex gap-3">
                 <Button type="button" variant="outline" className="flex-1" leftIcon={<ArrowLeft className="w-4 h-4" />} onClick={handleBack} disabled={currentStep === 1}>Back</Button>
                 <Button type="button" variant="outline" className="flex-1" onClick={handleSaveDraft}>{isDraftSaved ? "Draft Saved" : "Save Draft"}</Button>
-                  {currentStep === 5 ? (
-                    <Button type="button" variant="primary" className="flex-1" rightIcon={isLoading ? undefined : <ArrowRight className="w-4 h-4" />} onClick={handleSubmit} disabled={!(step3Valid() && step4Valid()) || isLoading}>
-                      {isLoading ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Saving Profile...
-                        </span>
-                      ) : (
-                        "Submit"
-                      )}
-                    </Button>
+                {currentStep === 5 ? (
+                  <Button type="button" variant="primary" className="flex-1" rightIcon={isLoading ? undefined : <ArrowRight className="w-4 h-4" />} onClick={handleSubmit} disabled={!(step3Valid() && step4Valid()) || isLoading}>
+                    {isLoading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Saving Profile...
+                      </span>
+                    ) : (
+                      "Submit"
+                    )}
+                  </Button>
                 ) : (
                   <Button type="button" variant="primary" className="flex-1" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={handleNext} disabled={
                     (currentStep === 1 ? !isStep1Valid : currentStep === 2 ? !isStep2Valid : currentStep === 3 ? !step3Valid() : currentStep === 4 ? !step4Valid() : false) || isLoading
@@ -1183,7 +1181,7 @@ export default function BecomeWorkerPage() {
       </div>
 
       <style>{`
-         *:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.5); outline-offset: 2px; border-radius: 4px; }
+         *:focus-visible { outline: 2px solid rgba(249, 115, 22, 0.5); outline-offset: 2px; border-radius: 4px; }
          select:focus-visible, textarea:focus-visible { outline: none; }
          .scrollbar-hide::-webkit-scrollbar { display: none; }
          .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1196,7 +1194,7 @@ export default function BecomeWorkerPage() {
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 20, x: "-50%" }}
             transition={{ duration: 0.3 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl shadow-black/20 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-xl shadow-lg border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
             role="alert"
           >
             {toastType === "error" ? (

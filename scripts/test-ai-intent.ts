@@ -1,5 +1,5 @@
 /**
- * Comprehensive Automated Test Suite for KaamWala AI Intent & Vernacular Extraction Engine
+ * Comprehensive Automated Test Suite for Kaamigo AI Intent & Vernacular Extraction Engine
  */
 
 import { extractIntent } from "../src/lib/ai/intentExtractor";
@@ -157,7 +157,7 @@ const TEST_CASES: TestCase[] = [
 
 function runTests() {
   console.log("==================================================");
-  console.log("  Running KaamWala AI Intent & Vernacular Tests  ");
+  console.log("  Running Kaamigo AI Intent & Vernacular Tests  ");
   console.log("==================================================\n");
 
   let passed = 0;

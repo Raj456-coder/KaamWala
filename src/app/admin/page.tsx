@@ -29,14 +29,14 @@ import Button from "@/components/ui/Button";
 
 function KPICard({ title, value, icon }: { title: string; value: string | number; icon: React.ReactNode }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm">
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-200 dark:border-slate-800 shadow-xs">
       <div className="flex items-center gap-3 mb-2">
         <div className="w-8 h-8 bg-surface-alt rounded-lg flex items-center justify-center text-text-secondary">
           {icon}
         </div>
         <p className="text-sm text-text-muted font-medium">{title}</p>
       </div>
-      <p className="text-xl font-bold text-text">{value}</p>
+      <p className="text-xl font-bold font-heading text-text">{value}</p>
     </div>
   );
 }
@@ -54,7 +54,7 @@ import {
   updateContactUnlockStatus,
 } from "@/services/monetizationService";
 import Badge from "@/components/ui/Badge";
-import { WorkerCardSkeleton } from "@/components/ui/LoadingSkeleton";
+import { WorkerCardSkeleton, DashboardSkeleton } from "@/components/ui/LoadingSkeleton";
 import { FirestoreUser } from "@/types/firestore";
 import { WorkerWithId } from "@/services/firestoreService";
 import {
@@ -369,16 +369,18 @@ export default function AdminPage() {
       <main className="min-h-screen bg-surface">
         <Navbar />
         <div className="pt-24 pb-12">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {error ? (
-              <div className="bg-danger-50 dark:bg-danger-950 text-danger-700 dark:text-danger-200 p-6 rounded-2xl border border-danger-200 dark:border-danger-800">
+              <div className="bg-danger-50 dark:bg-danger-950 text-danger-700 dark:text-danger-200 p-6 rounded-xl border border-danger-200 dark:border-danger-800">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="w-6 h-6 flex-shrink-0" />
                   <p className="font-medium">{error}</p>
                 </div>
               </div>
             ) : (
-              <p className="text-text-secondary">Checking permissions...</p>
+              <div className="py-6">
+                <DashboardSkeleton />
+              </div>
             )}
           </div>
         </div>
@@ -393,11 +395,7 @@ export default function AdminPage() {
         <Navbar />
         <div className="pt-24 pb-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <WorkerCardSkeleton key={i} />
-              ))}
-            </div>
+            <DashboardSkeleton />
           </div>
         </div>
         <Footer />
@@ -436,10 +434,10 @@ export default function AdminPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as AdminTab)}
                 className={cn(
-                  "px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1.5",
+                  "px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5",
                   activeTab === tab.id
-                    ? "bg-primary text-white shadow-lg shadow-primary/25"
-                    : "bg-white dark:bg-slate-800 text-text-secondary hover:text-text border border-slate-200 dark:border-slate-700"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-white dark:bg-slate-900 text-text-secondary hover:text-text border border-gray-200 dark:border-slate-800 hover:border-gray-300"
                 )}
               >
                 <tab.icon className="w-4 h-4" />
@@ -449,7 +447,7 @@ export default function AdminPage() {
           </div>
 
           {actionError && (
-            <div className="mb-6 bg-danger-50 dark:bg-danger-950 text-danger-700 dark:text-danger-200 p-4 rounded-2xl border border-danger-200 dark:border-danger-800 flex items-start gap-3">
+            <div className="mb-6 bg-danger-50 dark:bg-danger-950 text-danger-700 dark:text-danger-200 p-4 rounded-xl border border-danger-200 dark:border-danger-800 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
               <p className="text-sm">{actionError}</p>
             </div>
@@ -1106,11 +1104,12 @@ export default function AdminPage() {
             onClick={() => { setReviewingVerification(null); setReviewAction(null); setRejectionReason(""); setAdminNotes(""); }}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
+              transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full p-8 border border-slate-200 dark:border-slate-700 shadow-xl"
+              className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 sm:p-8 border border-gray-200 dark:border-slate-800 shadow-xl"
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold font-heading text-text">
@@ -1194,11 +1193,12 @@ export default function AdminPage() {
             onClick={() => { setAdvertiserAction(null); setAdvertiserActionType(null); setAdvertiserRejectionReason(""); }}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
+              transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full p-8 border border-slate-200 dark:border-slate-700 shadow-xl"
+              className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 sm:p-8 border border-gray-200 dark:border-slate-800 shadow-xl"
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold font-heading text-text">

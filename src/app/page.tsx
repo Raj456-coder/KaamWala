@@ -98,23 +98,24 @@ export default function Home() {
       {status === "idle" && (
         <section className="py-8 bg-white dark:bg-slate-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-primary-50 dark:bg-primary-950 border border-primary/20 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h3 className="text-lg font-bold text-text mb-1">Find trusted workers near you</h3>
+                <h3 className="text-base font-bold text-text mb-1">Find trusted workers near you</h3>
                 <p className="text-sm text-text-secondary">
                   {locationError || "Enable location access to discover workers closest to you."}
                 </p>
               </div>
-              <div className="flex gap-3">
+              <div className="flex gap-2.5">
                 <Button
                   variant="primary"
+                  size="sm"
                   leftIcon={<MapPin className="w-4 h-4" />}
                   onClick={handleFindNearby}
                 >
                   Use My Location
                 </Button>
                 <Link href="/search">
-                  <Button variant="outline">Choose Manually</Button>
+                  <Button variant="outline" size="sm">Choose Manually</Button>
                 </Link>
               </div>
             </div>
@@ -125,15 +126,15 @@ export default function Home() {
       {status === "denied" && (
         <section className="py-8 bg-white dark:bg-slate-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-warning/10 border border-warning/20 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-warning/10 border border-warning/20 rounded-xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h3 className="text-lg font-bold text-text mb-1">Location access is unavailable</h3>
+                <h3 className="text-base font-bold text-text mb-1">Location access is unavailable</h3>
                 <p className="text-sm text-text-secondary">
                   Please select your city/area manually to find workers.
                 </p>
               </div>
               <Link href="/search">
-                <Button variant="outline">Choose Location Manually</Button>
+                <Button variant="outline" size="sm">Choose Location Manually</Button>
               </Link>
             </div>
           </div>
@@ -147,7 +148,7 @@ export default function Home() {
               <div>
                 <h2 className="text-2xl font-bold font-heading text-text">
                   Nearby{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+                  <span className="text-primary">
                     Experts
                   </span>
                 </h2>
@@ -168,7 +169,7 @@ export default function Home() {
             <div>
               <h2 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-4">
                 {status === "granted" ? "Nearby" : "Featured"}{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+                <span className="text-primary">
                   Workers
                 </span>
               </h2>

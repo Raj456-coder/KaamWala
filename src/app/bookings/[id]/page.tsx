@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Banknote,
+  Navigation,
 } from "lucide-react";
 import {
   getBookingById,
@@ -34,6 +35,7 @@ import StatusTimeline from "@/components/booking/StatusTimeline";
 import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
+import LiveBookingMap from "@/components/map/LiveBookingMap";
 
 export default function BookingDetailPage() {
   const params = useParams();
@@ -150,7 +152,7 @@ export default function BookingDetailPage() {
 
     const confirmMsg =
       remainingSeconds && remainingSeconds > 0
-        ? "Cancel this booking now to receive a ₹5 refund directly into your KaamWala Wallet?"
+        ? "Cancel this booking now to receive a ₹5 refund directly into your Kaamigo Wallet?"
         : "The 10-minute refund window has expired. Cancelling now will not include a platform fee refund. Proceed?";
 
     if (!window.confirm(confirmMsg)) return;
@@ -166,12 +168,12 @@ export default function BookingDetailPage() {
       setBooking((prev) =>
         prev
           ? {
-              ...prev,
-              status: "cancelled",
-              cancellationRefund: res.refundAmount,
-              refundStatus: res.refundAmount > 0 ? "credited_to_wallet" : "no_refund_after_10min",
-              updatedAt: new Date(),
-            }
+            ...prev,
+            status: "cancelled",
+            cancellationRefund: res.refundAmount,
+            refundStatus: res.refundAmount > 0 ? "credited_to_wallet" : "no_refund_after_10min",
+            updatedAt: new Date(),
+          }
           : prev
       );
     }
@@ -242,11 +244,10 @@ export default function BookingDetailPage() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className={`mb-6 rounded-2xl p-4 border flex items-start gap-3 ${
-                  booking.refundStatus === "credited_to_wallet" || (booking.cancellationRefund && booking.cancellationRefund > 0)
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
-                    : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300"
-                }`}
+                className={`mb-6 rounded-2xl p-4 border flex items-start gap-3 ${booking.refundStatus === "credited_to_wallet" || (booking.cancellationRefund && booking.cancellationRefund > 0)
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
+                  : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300"
+                  }`}
               >
                 <Wallet className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <div>
@@ -258,7 +259,7 @@ export default function BookingDetailPage() {
                   <p className="text-xs mt-0.5">
                     {refundMessage ||
                       (booking.refundStatus === "credited_to_wallet"
-                        ? "₹5 has been credited to your KaamWala Wallet balance."
+                        ? "₹5 has been credited to your Kaamigo Wallet balance."
                         : "Cancellation occurred after the 10-minute refund window. No platform fee was refunded.")}
                   </p>
                 </div>
@@ -312,11 +313,10 @@ export default function BookingDetailPage() {
             >
               <div className="flex items-start gap-3">
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    remainingSeconds !== null && remainingSeconds > 0
-                      ? "bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
-                      : "bg-slate-100 dark:bg-slate-700 text-text-muted"
-                  }`}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${remainingSeconds !== null && remainingSeconds > 0
+                    ? "bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                    : "bg-slate-100 dark:bg-slate-700 text-text-muted"
+                    }`}
                 >
                   <Timer className="w-5 h-5" />
                 </div>
@@ -335,7 +335,7 @@ export default function BookingDetailPage() {
                   </div>
                   <p className="text-xs text-text-secondary mt-1">
                     {remainingSeconds !== null && remainingSeconds > 0
-                      ? "Cancel within this countdown to receive a instant ₹5 refund to your KaamWala Wallet."
+                      ? "Cancel within this countdown to receive a instant ₹5 refund to your Kaamigo Wallet."
                       : "Cancellation after 10 minutes will not include a platform fee refund."}
                   </p>
                 </div>
@@ -379,12 +379,12 @@ export default function BookingDetailPage() {
                   booking.status === "completed"
                     ? "success"
                     : booking.status === "in-progress"
-                    ? "primary"
-                    : booking.status === "accepted" || booking.status === "confirmed"
-                    ? "primary"
-                    : booking.status === "pending"
-                    ? "warning"
-                    : "danger"
+                      ? "primary"
+                      : booking.status === "accepted" || booking.status === "confirmed"
+                        ? "primary"
+                        : booking.status === "pending"
+                          ? "warning"
+                          : "danger"
                 }
               >
                 {booking.status.replace("-", " ")}
@@ -470,6 +470,33 @@ export default function BookingDetailPage() {
               <div className="text-xs sm:text-sm text-text-secondary">
                 <strong className="text-text font-semibold">Post-Job Payment Disclaimer:</strong> Only the ₹10 platform booking fee was charged online. Please pay the worker directly in cash or UPI after the job is completed to your satisfaction.
               </div>
+            </div>
+
+            {/* Live Map Tracking */}
+            <div className="mt-6 space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-text flex items-center gap-2">
+                  <Navigation className="w-4 h-4 text-primary" />
+                  Live Map Location & Worker Tracking
+                </h4>
+                <span className="text-xs text-text-muted">
+                  {booking.isBroadcast ? "5km Broadcast Geofence" : "Direct Assignment"}
+                </span>
+              </div>
+              <LiveBookingMap
+                selectedCategory={booking.service}
+                initialCenter={
+                  booking.coordinates?.latitude && booking.coordinates?.longitude
+                    ? { latitude: booking.coordinates.latitude, longitude: booking.coordinates.longitude }
+                    : undefined
+                }
+                selectedWorkerId={booking.workerId !== "broadcast" ? booking.workerId : undefined}
+                height="280px"
+                radiusKm={5}
+                showCategoryPicker={false}
+                enableWorkerSearch={booking.status === "pending" || booking.status === "accepted"}
+                isRadarActive={booking.status === "pending"}
+              />
             </div>
 
             {booking.description && (

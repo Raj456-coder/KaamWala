@@ -20,9 +20,9 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "Terms & Conditions - KaamWala | Har Kaam Ka Sahi Wala",
+  title: "Terms & Conditions - Kaamigo | Local Services On-Demand",
   description:
-    "Terms and conditions for KaamWala - India's trusted hyperlocal blue-collar marketplace. Learn about our 0% commission model, user & worker responsibilities, direct payment terms, and liability limits.",
+    "Terms and conditions for Kaamigo - India's trusted hyperlocal marketplace. Learn about our 0% commission model, user & worker responsibilities, direct payment terms, and liability limits.",
 };
 
 const tableOfContents = [
@@ -46,7 +46,7 @@ export default function TermsPage() {
       <Navbar />
 
       {/* Hero Header */}
-      <div className="pt-28 pb-12 sm:pt-32 sm:pb-16 bg-gradient-to-b from-blue-50/50 via-white to-surface dark:from-slate-900 dark:via-slate-900/80 dark:to-surface border-b border-slate-200 dark:border-slate-800">
+      <div className="pt-28 pb-12 sm:pt-32 sm:pb-16 bg-gradient-to-b from-primary-50/40 via-white to-surface dark:from-slate-900 dark:via-slate-900/80 dark:to-surface border-b border-gray-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-text-secondary mb-6">
@@ -57,18 +57,18 @@ export default function TermsPage() {
             <span className="text-text font-medium">Terms & Conditions</span>
           </nav>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-xs font-semibold mb-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-primary-50 dark:bg-primary-950/70 border border-primary-200 dark:border-primary-800/60 text-primary-700 dark:text-primary-300 text-xs font-semibold mb-5">
             <Scale className="w-3.5 h-3.5" />
             <span>Legal Agreement & User Contract</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold font-heading text-text tracking-tight mb-4">
-            KaamWala Terms &amp; Conditions
+            Kaamigo Terms &amp; Conditions
           </h1>
 
           <p className="text-base sm:text-lg text-text-secondary max-w-3xl leading-relaxed mb-8">
-            Please read these Terms of Service carefully before accessing or using the KaamWala platform.
-            By connecting with workers or booking services through KaamWala, you agree to comply with and be
+            Please read these Terms of Service carefully before accessing or using the Kaamigo platform.
+            By connecting with workers or booking services through Kaamigo, you agree to comply with and be
             bound by the terms outlined below.
           </p>
 
@@ -104,8 +104,8 @@ export default function TermsPage() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xs">
+              <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-950/50 text-primary flex items-center justify-center mb-3 border border-primary-200 dark:border-primary-800">
                 <Handshake className="w-5 h-5" />
               </div>
               <h2 className="font-bold text-text text-base mb-1">Direct Settlement</h2>
@@ -130,7 +130,7 @@ export default function TermsPage() {
               </div>
               <h2 className="font-bold text-text text-base mb-1">Independent Pros</h2>
               <p className="text-xs text-text-secondary leading-relaxed">
-                Service providers are independent local contractors, not employees of KaamWala.
+                Service providers are independent local contractors, not employees of Kaamigo.
               </p>
             </div>
           </div>
@@ -194,14 +194,14 @@ export default function TermsPage() {
                   <p>
                     These Terms and Conditions (&quot;Terms&quot;, &quot;Agreement&quot;) constitute a legally binding
                     contract between you (&quot;User&quot;, &quot;Customer&quot;, &quot;Worker&quot;, &quot;Service Provider&quot;,
-                    or &quot;You&quot;) and <strong>KaamWala</strong> (&quot;Platform&quot;, &quot;We&quot;, &quot;Us&quot;, or &quot;Our&quot;),
+                    or &quot;You&quot;) and <strong>Kaamigo</strong> (&quot;Platform&quot;, &quot;We&quot;, &quot;Us&quot;, or &quot;Our&quot;),
                     headquartered in Mathura, Uttar Pradesh, India.
                   </p>
                   <p>
-                    By downloading, browsing, registering on, or utilizing any feature of the KaamWala website,
+                    By downloading, browsing, registering on, or utilizing any feature of the Kaamigo website,
                     progressive web application (PWA), or associated services, you unconditionally accept and
                     agree to be bound by these Terms and our Privacy Policy. If you do not agree to these Terms,
-                    you must immediately discontinue using KaamWala.
+                    you must immediately discontinue using Kaamigo.
                   </p>
                   <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/80 text-xs sm:text-sm">
                     <p className="font-semibold text-text mb-1">Contractual Capacity &amp; Age of Majority:</p>
@@ -229,7 +229,7 @@ export default function TermsPage() {
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
                   <p>
-                    KaamWala functions strictly as a hyperlocal discovery and matchmaking technology platform
+                    Kaamigo functions strictly as a hyperlocal discovery and matchmaking technology platform
                     designed to bridge the gap between verified blue-collar professionals (including but not
                     limited to electricians, plumbers, carpenters, painters, daily wagers, appliance repairers)
                     and prospective households and businesses in need of their trade skills.
@@ -245,7 +245,7 @@ export default function TermsPage() {
                         </h3>
                         <p className="text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm leading-relaxed">
                           Unlike traditional corporate service aggregators that take 20% to 40% cuts from worker wages,
-                          <strong> KaamWala charges 0% commission on service booking charges and labor earnings</strong>.
+                          <strong> Kaamigo charges 0% commission on service booking charges and labor earnings</strong>.
                           Every single rupee paid by the customer for job work belongs directly and entirely to the worker.
                         </p>
                       </div>
@@ -253,7 +253,7 @@ export default function TermsPage() {
                   </div>
 
                   <p>
-                    <strong>How KaamWala Sustains Operations:</strong> The platform sustains and scales its technology
+                    <strong>How Kaamigo Sustains Operations:</strong> The platform sustains and scales its technology
                     infrastructure transparently through optional value-added services, including:
                   </p>
                   <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm">
@@ -267,10 +267,10 @@ export default function TermsPage() {
               {/* Section 3 */}
               <section
                 id="independent-contractor"
-                className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm scroll-mt-28"
+                className="bg-white dark:bg-slate-900 rounded-xl p-6 sm:p-8 border border-gray-200 dark:border-slate-800 shadow-xs scroll-mt-28"
               >
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-sm">
+                  <div className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-950/70 text-primary flex items-center justify-center font-bold text-sm border border-primary-200 dark:border-primary-800">
                     3
                   </div>
                   <h2 className="text-xl sm:text-2xl font-bold font-heading text-text">
@@ -279,10 +279,10 @@ export default function TermsPage() {
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
                   <p>
-                    All service professionals registered on KaamWala are <strong>independent freelance contractors</strong> and
+                    All service professionals registered on Kaamigo are <strong>independent freelance contractors</strong> and
                     autonomous small business operators. Nothing in these Terms or on the Platform shall be construed to create
                     any employer-employee, master-servant, principal-agent, partnership, or joint venture relationship between
-                    KaamWala and any service professional.
+                    Kaamigo and any service professional.
                   </p>
                   <ul className="space-y-2 text-xs sm:text-sm">
                     <li className="flex items-start gap-2">
@@ -299,7 +299,7 @@ export default function TermsPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span>KaamWala does not supervise, inspect, direct, or exercise day-to-day managerial control over the physical execution of work.</span>
+                      <span>Kaamigo does not supervise, inspect, direct, or exercise day-to-day managerial control over the physical execution of work.</span>
                     </li>
                   </ul>
                 </div>
@@ -319,7 +319,7 @@ export default function TermsPage() {
                   </h2>
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
-                  <p>As a customer or user hiring through KaamWala, you expressly agree and covenant to:</p>
+                  <p>As a customer or user hiring through Kaamigo, you expressly agree and covenant to:</p>
                   <div className="grid gap-3 text-xs sm:text-sm">
                     <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                       <p className="font-semibold text-text mb-0.5">Accurate Scope &amp; Information:</p>
@@ -331,7 +331,7 @@ export default function TermsPage() {
                     </div>
                     <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                       <p className="font-semibold text-text mb-0.5">Direct Price Agreement &amp; Pre-Work Confirmation:</p>
-                      <p>Directly inspect the worker&apos;s proposed quote and confirm material costs before commencement. KaamWala does not set fixed prices on third-party behalf.</p>
+                      <p>Directly inspect the worker&apos;s proposed quote and confirm material costs before commencement. Kaamigo does not set fixed prices on third-party behalf.</p>
                     </div>
                     <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                       <p className="font-semibold text-text mb-0.5">Inspection &amp; Prompt Settlement:</p>
@@ -356,7 +356,7 @@ export default function TermsPage() {
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
                   <p>
-                    Every worker and artisan registering a service profile on KaamWala certifies and warrants:
+                    Every worker and artisan registering a service profile on Kaamigo certifies and warrants:
                   </p>
                   <ul className="space-y-2.5 text-xs sm:text-sm">
                     <li className="flex items-start gap-2.5">
@@ -394,8 +394,8 @@ export default function TermsPage() {
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
                   <p>
-                    KaamWala believes in hyper-local autonomy. Unlike closed platforms that mask phone numbers
-                    or prohibit off-platform communication, KaamWala facilitates <strong>direct, unmasked contact via
+                    Kaamigo believes in hyper-local autonomy. Unlike closed platforms that mask phone numbers
+                    or prohibit off-platform communication, Kaamigo facilitates <strong>direct, unmasked contact via
                     phone calls and WhatsApp</strong> between customers and local workers.
                   </p>
                   <p>
@@ -419,7 +419,7 @@ export default function TermsPage() {
                 className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm scroll-mt-28"
               >
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">
+                  <div className="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-950/70 text-primary flex items-center justify-center font-bold text-sm border border-primary-200 dark:border-primary-800">
                     7
                   </div>
                   <h2 className="text-xl sm:text-2xl font-bold font-heading text-text">
@@ -437,7 +437,7 @@ export default function TermsPage() {
                       <p className="text-xs text-text-secondary leading-relaxed">
                         Settled directly between customer and worker upon service delivery. Payment methods include
                         direct Cash, worker&apos;s personal UPI QR code (Google Pay, PhonePe, Paytm), or direct bank transfer.
-                        <strong> KaamWala does NOT hold escrow, collect labor charges, or process worker wages.</strong>
+                        <strong> Kaamigo does NOT hold escrow, collect labor charges, or process worker wages.</strong>
                       </p>
                     </div>
 
@@ -459,7 +459,7 @@ export default function TermsPage() {
                     <ul className="space-y-2 text-xs sm:text-sm">
                       <li className="flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                        <span><strong>Security &amp; Compliance:</strong> Razorpay is an RBI-authorized Payment Aggregator complying with PCI-DSS Level 1 standards. KaamWala never stores your card CVV, banking passwords, or UPI PINs.</span>
+                        <span><strong>Security &amp; Compliance:</strong> Razorpay is an RBI-authorized Payment Aggregator complying with PCI-DSS Level 1 standards. Kaamigo never stores your card CVV, banking passwords, or UPI PINs.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
@@ -496,8 +496,8 @@ export default function TermsPage() {
                           Crucial Disclaimer of Warranties (&quot;AS-IS&quot; Platform)
                         </h3>
                         <p className="text-amber-900 dark:text-amber-300 text-xs sm:text-sm leading-relaxed">
-                          KaamWala provides an online intermediary platform on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot;
-                          basis. While KaamWala conducts baseline identity reviews where indicated, KaamWala DOES NOT warrant,
+                          Kaamigo provides an online intermediary platform on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot;
+                          basis. While Kaamigo conducts baseline identity reviews where indicated, Kaamigo DOES NOT warrant,
                           guarantee, or insure the specific skill, punctuality, background, trustworthiness, or craftsmanship
                           of any independent worker or the conduct of any customer.
                         </p>
@@ -507,7 +507,7 @@ export default function TermsPage() {
 
                   <p>
                     <strong>Comprehensive Liability Cap:</strong> Under no circumstances—including negligence, breach of
-                    contract, or tort—shall KaamWala, its founders, operators, employees, licensors, or agents be liable to
+                    contract, or tort—shall Kaamigo, its founders, operators, employees, licensors, or agents be liable to
                     you or any third party for:
                   </p>
                   <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
@@ -517,8 +517,8 @@ export default function TermsPage() {
                     <li>Any dispute, non-payment, or disagreement regarding labor charges or cost of spare parts between customers and service providers.</li>
                   </ul>
                   <p className="text-xs sm:text-sm pt-2">
-                    In all circumstances, the total aggregate liability of KaamWala for any claim arising out of or related to
-                    these Terms shall be strictly limited to the amount paid by you directly to KaamWala for platform services
+                    In all circumstances, the total aggregate liability of Kaamigo for any claim arising out of or related to
+                    these Terms shall be strictly limited to the amount paid by you directly to Kaamigo for platform services
                     (excluding payments made to third-party workers) in the three (3) months preceding the incident, or <strong>INR ₹1,000</strong> (One Thousand Indian Rupees), whichever is lower.
                   </p>
                 </div>
@@ -558,7 +558,7 @@ export default function TermsPage() {
                     </div>
                   </div>
                   <p className="text-xs sm:text-sm">
-                    KaamWala reserves the right to suspend, disable, or permanently delete any worker or customer
+                    Kaamigo reserves the right to suspend, disable, or permanently delete any worker or customer
                     account without prior notice in the event of reported safety threats, fraud, or violations of these Terms.
                   </p>
                 </div>
@@ -579,13 +579,13 @@ export default function TermsPage() {
                 </div>
                 <div className="space-y-4 text-text-secondary leading-relaxed text-sm sm:text-base">
                   <p>
-                    All brand elements, the name &quot;KaamWala&quot;, the slogan &quot;Har Kaam Ka Sahi Wala&quot;,
+                    All brand elements, the name &quot;Kaamigo&quot;, the slogan &quot;Local Services On-Demand&quot;,
                     logos, brand marks, interface designs, visual layouts, animations, and source code are the
-                    exclusive intellectual property of KaamWala and its creators.
+                    exclusive intellectual property of Kaamigo and its creators.
                   </p>
                   <p>
                     No person or entity may copy, reproduce, modify, redistribute, or create derivative works from
-                    any part of the KaamWala platform without prior written consent.
+                    any part of the Kaamigo platform without prior written consent.
                   </p>
                 </div>
               </section>
@@ -611,7 +611,7 @@ export default function TermsPage() {
                   </p>
                   <p>
                     You agree that any legal action, suit, or proceeding arising out of or related to these Terms or
-                    the use of KaamWala shall be submitted to the exclusive jurisdiction of the competent courts
+                    the use of Kaamigo shall be submitted to the exclusive jurisdiction of the competent courts
                     located in <strong>Mathura, Uttar Pradesh, India</strong>.
                   </p>
                 </div>
@@ -643,7 +643,7 @@ export default function TermsPage() {
                       </div>
                       <div>
                         <h3 className="font-bold text-text text-base">Grievance Officer / Administrator</h3>
-                        <p className="text-xs text-text-secondary">KaamWala Platform Operations</p>
+                        <p className="text-xs text-text-secondary">Kaamigo Platform Operations</p>
                       </div>
                     </div>
 
@@ -690,10 +690,10 @@ export default function TermsPage() {
               </section>
 
               {/* Bottom Support Banner */}
-              <div className="bg-gradient-to-r from-primary to-blue-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="bg-primary rounded-xl p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div>
                   <h3 className="text-xl font-bold font-heading mb-1">Need help or have questions?</h3>
-                  <p className="text-blue-100 text-sm max-w-lg">
+                  <p className="text-primary-100 text-sm max-w-lg">
                     Our team is here to assist customers, workers, and partners with any questions regarding safety,
                     direct payments, or account verification.
                   </p>
@@ -701,14 +701,14 @@ export default function TermsPage() {
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <Link
                     href="/contact"
-                    className="px-5 py-2.5 rounded-xl bg-white text-primary font-semibold text-sm hover:bg-blue-50 transition-colors shadow-sm"
+                    className="px-5 py-2.5 rounded-lg bg-white text-primary font-semibold text-sm hover:bg-orange-50 transition-colors shadow-xs"
                     id="terms-contact-btn"
                   >
                     Contact Us
                   </Link>
                   <Link
                     href="/privacy"
-                    className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition-colors"
+                    className="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition-colors"
                     id="terms-privacy-btn"
                   >
                     Privacy Policy

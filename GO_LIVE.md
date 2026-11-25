@@ -1,6 +1,6 @@
-# KaamWala — Go-Live Guide
+# Kaamigo — Go-Live Guide
 
-This guide covers the exact manual steps required to deploy KaamWala to production.
+This guide covers the exact manual steps required to deploy Kaamigo to production.
 
 ## 1. Push Project to GitHub
 
@@ -31,7 +31,7 @@ In Vercel → Project Settings → Environment Variables, add the following:
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Yes | Firebase sender ID |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Yes | Firebase app ID |
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | No | Google Analytics measurement ID |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Production URL, e.g. `https://kaamwala.com` |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Production URL, e.g. `https://kamigo.in` |
 | `NEXT_PUBLIC_PAYMENT_PROVIDER` | No | e.g. `razorpay` |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | No | Payment provider public key |
 
@@ -48,7 +48,7 @@ In Vercel → Project Settings → Environment Variables, add the following:
 
 1. Open Firebase Console → Authentication.
 2. Go to **Settings** → **Authorized domains**.
-3. Add your production domain (e.g. `kaamwala.com`, `kaamwala.vercel.app`).
+3. Add your production domain (e.g. `kamigo.in`, `kamigo.vercel.app`).
 4. Remove any domains that should not have access.
 
 ## 5. Deploy Firestore Rules
@@ -67,7 +67,7 @@ If you create `firestore.indexes.json`, deploy with:
 firebase deploy --only firestore:indexes
 ```
 
-Currently, KaamWala does not require composite indexes for basic queries, but you may add them as usage grows.
+Currently, Kaamigo does not require composite indexes for basic queries, but you may add them as usage grows.
 
 ## 7. Configure Firebase Storage
 
@@ -94,7 +94,7 @@ If your payment provider supports webhooks:
 2. Ensure the endpoint verifies the webhook signature server-side.
 3. Make the webhook handler idempotent (safe to call multiple times).
 
-Currently, KaamWala does not expose a public webhook route by default. Add one only when you are ready to integrate real payments.
+Currently, Kaamigo does not expose a public webhook route by default. Add one only when you are ready to integrate real payments.
 
 ## 10. Deploy to Vercel
 

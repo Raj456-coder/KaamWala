@@ -130,7 +130,7 @@ export default function AdvertisePage() {
               <Store className="w-8 h-8" />
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-3">
-              Advertise With KaamWala
+              Advertise With Kaamigo
             </h1>
             <p className="text-text-secondary max-w-2xl mx-auto">
               Reach thousands of local customers looking for your services. Promote your hardware, electrical, paint, or construction business.

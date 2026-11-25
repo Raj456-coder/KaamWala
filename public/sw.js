@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaamwala-v1";
+const CACHE_NAME = "kamigo-v1";
 const urlsToCache = [
   "/",
   "/categories",

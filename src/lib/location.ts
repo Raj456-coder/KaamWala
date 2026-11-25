@@ -1,3 +1,9 @@
+import {
+  geohashForLocation,
+  geohashQueryBounds,
+  distanceBetween,
+} from "geofire-common";
+
 export interface Coordinates {
   latitude: number;
   longitude: number;
@@ -10,8 +16,45 @@ export interface Location {
   area?: string;
   latitude?: number;
   longitude?: number;
+  lat?: number;
+  lng?: number;
+  geohash?: string;
   locationUpdatedAt?: Date;
 }
+
+/**
+ * Calculates a geohash string for given latitude and longitude coordinates.
+ */
+export function calculateGeohash(latitude: number, longitude: number): string {
+  return geohashForLocation([latitude, longitude]);
+}
+
+/**
+ * Calculates geohash query bounds covering a given radius in kilometers.
+ * Useful for Firestore range queries.
+ */
+export function getGeohashBounds(
+  center: Coordinates,
+  radiusInKm: number = 5
+): [string, string][] {
+  // geofire-common expects radius in meters
+  return geohashQueryBounds([center.latitude, center.longitude], radiusInKm * 1000);
+}
+
+/**
+ * Calculates exact distance between two coordinates in kilometers using geofire-common.
+ */
+export function calculateDistanceKm(
+  coord1: Coordinates,
+  coord2: Coordinates
+): number {
+  return distanceBetween(
+    [coord1.latitude, coord1.longitude],
+    [coord2.latitude, coord2.longitude]
+  );
+}
+
+export { geohashForLocation, geohashQueryBounds, distanceBetween };
 
 export function haversineDistance(
   coord1: Coordinates,

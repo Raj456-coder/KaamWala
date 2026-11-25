@@ -139,35 +139,35 @@ export default function AiAssistantPanel({
   const entities = extractedIntent?.extractedEntities;
 
   return (
-    <div className="bg-gradient-to-br from-white to-slate-50 dark:from-slate-850 dark:to-slate-900 rounded-3xl border border-primary/20 shadow-lg shadow-primary/5 p-6 transition-all duration-300">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-xs p-5 transition-all">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white shadow-md shadow-primary/20">
-            <Sparkles className="w-5 h-5 animate-pulse" />
+          <div className="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center border border-primary-200 dark:border-primary-800 flex-shrink-0">
+            <Sparkles className="w-4 h-4 text-primary" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-text text-base">KaamWala AI Khoj & Bolkar Khojein</h3>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                Hindi / Hinglish / Vernacular
+              <h3 className="font-bold text-text text-base">Smart Search & Voice Finder</h3>
+              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-gray-300 border border-gray-200 dark:border-slate-700">
+                Multilingual & Voice
               </span>
             </div>
             <p className="text-xs text-text-muted">
-              Apni zaroorat aam bolchal ki bhasha me likhein ya bolkar batayein
+              Type what you need in natural language or tap the microphone to speak
             </p>
           </div>
         </div>
 
         {/* Voice Language Toggle */}
-        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-lg border border-gray-200 dark:border-slate-700">
           <Globe className="w-3.5 h-3.5 text-text-muted ml-1" />
           <button
             type="button"
             onClick={() => setVoiceLang("hi-IN")}
-            className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all ${
+            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
               voiceLang === "hi-IN"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-white shadow-xs"
                 : "text-text-muted hover:text-text"
             }`}
           >
@@ -176,9 +176,9 @@ export default function AiAssistantPanel({
           <button
             type="button"
             onClick={() => setVoiceLang("en-IN")}
-            className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all ${
+            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
               voiceLang === "en-IN"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-white shadow-xs"
                 : "text-text-muted hover:text-text"
             }`}
           >
@@ -197,9 +197,9 @@ export default function AiAssistantPanel({
             placeholder={
               voiceLang === "hi-IN"
                 ? "उदा: मुझे मथुरा में बढ़ई चाहिए, 500 के अंदर..."
-                : "e.g., mujhe Mathura me carpenter chahiye, 500 ke andar..."
+                : "e.g. I need a carpenter in Mathura under 500/hr..."
             }
-            className="w-full pl-4 pr-32 py-3.5 bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-700 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 text-text placeholder:text-text-muted/60 text-sm font-medium shadow-inner transition-all"
+            className="w-full pl-4 pr-32 py-3 bg-gray-50 dark:bg-slate-950 rounded-lg border border-gray-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 text-text placeholder:text-text-muted text-sm font-medium shadow-xs transition-all"
           />
 
           <div className="absolute right-2 flex items-center gap-1.5">
@@ -210,7 +210,7 @@ export default function AiAssistantPanel({
                   setInput("");
                   onClear();
                 }}
-                className="p-1.5 text-text-muted hover:text-text rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 text-text-muted hover:text-text rounded-md hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                 title="Clear query"
               >
                 <X className="w-4 h-4" />
@@ -221,23 +221,23 @@ export default function AiAssistantPanel({
               <button
                 type="button"
                 onClick={isListening ? stopListening : startListening}
-                className={`p-2.5 rounded-xl transition-all flex items-center gap-1 font-medium text-xs ${
+                className={`p-2 rounded-lg transition-all flex items-center gap-1 font-medium text-xs border ${
                   isListening
-                    ? "bg-danger text-white shadow-lg shadow-danger/30 animate-pulse"
-                    : "bg-primary/10 text-primary hover:bg-primary/20 hover:scale-105"
+                    ? "bg-danger text-white border-danger shadow-xs animate-pulse"
+                    : "bg-white dark:bg-slate-800 text-text-secondary border-gray-200 dark:border-slate-700 hover:text-primary hover:border-primary/50"
                 }`}
                 title={isListening ? "Stop listening" : "Speak your requirement"}
                 aria-label={isListening ? "Stop listening" : "Start voice search"}
               >
                 {isListening ? (
                   <>
-                    <MicOff className="w-4 h-4" />
-                    <span className="hidden sm:inline">Rokein</span>
+                    <MicOff className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Stop</span>
                   </>
                 ) : (
                   <>
-                    <Mic className="w-4 h-4" />
-                    <span className="hidden sm:inline">Boliye</span>
+                    <Mic className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Voice</span>
                   </>
                 )}
               </button>
@@ -248,35 +248,35 @@ export default function AiAssistantPanel({
               variant="primary"
               size="sm"
               isLoading={isSearching}
-              className="rounded-xl px-4 py-2"
+              className="rounded-lg px-3.5 py-2 text-xs"
               leftIcon={
                 isSearching ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Send className="w-4 h-4" />
+                  <Send className="w-3.5 h-3.5" />
                 )
               }
             >
-              Khojein
+              Search
             </Button>
           </div>
         </div>
 
         {/* Real-time Regional Translation Indicator */}
         {parsedRegional && parsedRegional.serviceTag && parsedRegional.detectedLanguage !== "en" && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 text-xs bg-primary-50/80 dark:bg-primary-950/60 border border-primary/20 text-primary px-3.5 py-2 rounded-xl animate-fadeIn">
+          <div className="mt-2.5 flex items-center justify-between gap-2 text-xs bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/60 text-orange-900 dark:text-orange-200 px-3 py-1.5 rounded-lg animate-fadeIn">
             <div className="flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 flex-shrink-0 animate-spin" style={{ animationDuration: "10s" }} />
+              <Globe className="w-3.5 h-3.5 flex-shrink-0" />
               <span>
-                <strong>{parsedRegional.detectedLanguage.toUpperCase()} अनुवाद:</strong> &ldquo;{parsedRegional.originalQuery}&rdquo; &rarr; Standard Service:{" "}
-                <span className="font-bold underline text-primary-700 dark:text-primary-300">
+                <strong>{parsedRegional.detectedLanguage.toUpperCase()} translation:</strong> &ldquo;{parsedRegional.originalQuery}&rdquo; &rarr; Service:{" "}
+                <span className="font-bold underline text-primary">
                   {parsedRegional.serviceDisplayName}
                 </span>{" "}
                 {parsedRegional.serviceHindiName && `(${parsedRegional.serviceHindiName})`}
               </span>
             </div>
-            <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-              Auto-Matched
+            <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-orange-100 dark:bg-orange-900/60 text-orange-800 dark:text-orange-300">
+              Category Match
             </span>
           </div>
         )}
@@ -319,9 +319,9 @@ export default function AiAssistantPanel({
         </div>
       )}
 
-      {/* Natural AI Assistant Conversational Bubble & Clarification */}
+      {/* Smart Search Conversational Guidance & Clarification */}
       {(replyMessage || clarificationOptions?.length) && (
-        <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/15 shadow-sm space-y-3">
+        <div className="mt-3.5 p-3.5 rounded-lg bg-gray-50 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 shadow-xs space-y-2.5">
           {replyMessage && (
             <div className="flex items-start gap-2.5">
               <Volume2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
@@ -333,10 +333,10 @@ export default function AiAssistantPanel({
 
           {/* Ambiguity Clarification Options */}
           {clarificationOptions && clarificationOptions.length > 0 && (
-            <div className="pt-2 border-t border-primary/10">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-2">
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>Kripya sahi vikalp chunein:</span>
+            <div className="pt-2 border-t border-gray-200 dark:border-slate-700">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-text mb-2">
+                <HelpCircle className="w-3.5 h-3.5 text-primary" />
+                <span>Select a category:</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {clarificationOptions.map((opt) => (
@@ -344,7 +344,7 @@ export default function AiAssistantPanel({
                     key={opt.category}
                     type="button"
                     onClick={() => onSelectClarification && onSelectClarification(opt)}
-                    className="px-3.5 py-1.5 bg-white dark:bg-slate-800 hover:bg-primary hover:text-white dark:hover:bg-primary text-text text-xs font-semibold rounded-xl border border-primary/20 shadow-sm transition-all hover:scale-105 active:scale-95"
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-primary hover:text-white dark:hover:bg-primary text-text text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-700 shadow-xs transition-colors"
                   >
                     {opt.label}
                   </button>
@@ -357,20 +357,20 @@ export default function AiAssistantPanel({
 
       {/* Active Extracted Entities Badges */}
       {entities && (entities.service || entities.location || entities.urgency || entities.budget) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div className="mt-3 flex flex-wrap items-center gap-2 pt-2.5 border-t border-gray-200 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
-            AI Extracted:
+            Active Filters:
           </span>
 
           {entities.service && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-200 dark:border-blue-800">
-              <Briefcase className="w-3 h-3" />
-              <span>Service: {extractedIntent?.serviceName || entities.service}</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-200 text-xs font-medium border border-orange-200 dark:border-orange-800">
+              <Briefcase className="w-3 h-3 text-primary" />
+              <span>Category: {extractedIntent?.serviceName || entities.service}</span>
               {onClearEntity && (
                 <button
                   type="button"
                   onClick={() => onClearEntity("service")}
-                  className="hover:text-blue-900 dark:hover:text-white"
+                  className="hover:text-primary transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -379,14 +379,14 @@ export default function AiAssistantPanel({
           )}
 
           {entities.location && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium border border-emerald-200 dark:border-emerald-800">
-              <MapPin className="w-3 h-3" />
-              <span>City: {entities.location}</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-medium border border-emerald-200 dark:border-emerald-800">
+              <MapPin className="w-3 h-3 text-emerald-600" />
+              <span>Location: {entities.location}</span>
               {onClearEntity && (
                 <button
                   type="button"
                   onClick={() => onClearEntity("location")}
-                  className="hover:text-emerald-900 dark:hover:text-white"
+                  className="hover:text-emerald-950 dark:hover:text-white transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -395,14 +395,14 @@ export default function AiAssistantPanel({
           )}
 
           {entities.urgency && entities.urgency !== "flexible" && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-medium border border-amber-200 dark:border-amber-800">
-              <Clock className="w-3 h-3" />
-              <span>Urgency: {entities.urgency === "immediate" ? "Abhi Chahiye (Immediate)" : "Aaj (Today)"}</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs font-medium border border-amber-200 dark:border-amber-800">
+              <Clock className="w-3 h-3 text-amber-600" />
+              <span>Urgency: {entities.urgency === "immediate" ? "Immediate" : "Today"}</span>
               {onClearEntity && (
                 <button
                   type="button"
                   onClick={() => onClearEntity("urgency")}
-                  className="hover:text-amber-900 dark:hover:text-white"
+                  className="hover:text-amber-950 dark:hover:text-white transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -411,14 +411,14 @@ export default function AiAssistantPanel({
           )}
 
           {entities.budget && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs font-medium border border-purple-200 dark:border-purple-800">
-              <IndianRupee className="w-3 h-3" />
-              <span>Budget: ≤ ₹{entities.budget}/hr</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium border border-gray-200 dark:border-slate-700">
+              <IndianRupee className="w-3 h-3 text-slate-600 dark:text-slate-400" />
+              <span>Max Budget: ≤ ₹{entities.budget}/hr</span>
               {onClearEntity && (
                 <button
                   type="button"
                   onClick={() => onClearEntity("budget")}
-                  className="hover:text-purple-900 dark:hover:text-white"
+                  className="hover:text-slate-950 dark:hover:text-white transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -432,11 +432,11 @@ export default function AiAssistantPanel({
       <div className="mt-4">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
-            Bolkar ya click karke dekhein:
+            Quick Searches:
           </p>
           {userCity && (
             <span className="text-[11px] text-text-muted flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-primary" /> Aapka shahar: <strong>{userCity}</strong>
+              <MapPin className="w-3 h-3 text-primary" /> Location: <strong>{userCity}</strong>
             </span>
           )}
         </div>
@@ -446,7 +446,7 @@ export default function AiAssistantPanel({
               key={prompt.label}
               type="button"
               onClick={() => handlePromptClick(prompt.query)}
-              className="px-3 py-1.5 bg-white dark:bg-slate-800 text-text-secondary hover:text-primary hover:border-primary/40 text-xs rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:scale-102"
+              className="px-3 py-1.5 bg-gray-50 dark:bg-slate-800 text-text-secondary hover:text-primary hover:border-primary/40 text-xs rounded-lg border border-gray-200 dark:border-slate-700 shadow-xs transition-colors"
             >
               {prompt.label}
             </button>

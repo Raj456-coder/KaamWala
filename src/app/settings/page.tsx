@@ -4,8 +4,8 @@ import Button from "@/components/ui/Button";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Settings - KaamWala",
-  description: "Manage your KaamWala settings.",
+  title: "Settings - Kaamigo",
+  description: "Manage your Kaamigo settings.",
 };
 
 export default function SettingsPage() {

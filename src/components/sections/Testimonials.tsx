@@ -17,14 +17,14 @@ export default function Testimonials() {
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-text mb-4">
             What Our{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+            <span className="text-primary">
               Customers
             </span>{" "}
             Say
           </h2>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
             Don&apos;t just take our word for it. Here&apos;s what our
-            customers have to say about their experience with KaamWala.
+            customers have to say about their experience with Kaamigo.
           </p>
         </motion.div>
 

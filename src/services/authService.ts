@@ -13,6 +13,7 @@ import {
   updateDoc,
   runTransaction,
   setDoc,
+  increment,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { UserRole, FirestoreUser, CustomerDoc, WorkerDoc } from "@/types/firestore";
@@ -92,6 +93,7 @@ export const registerUser = async (
       role,
       phone: phone || "",
       city: city || "",
+      freeBookingsUsed: 0,
       createdAt: now,
       updatedAt: now,
     };
@@ -105,6 +107,7 @@ export const registerUser = async (
       bookings: [],
       savedWorkers: [],
       reviewsGiven: [],
+      freeBookingsUsed: 0,
       createdAt: now,
       updatedAt: now,
     };
@@ -213,6 +216,7 @@ export const syncUserProfile = async (
         role: updates.role || "customer",
         phone: updates.phone || "",
         city: updates.city || "",
+        freeBookingsUsed: 0,
         createdAt: now,
         updatedAt: now,
       };
@@ -317,7 +321,11 @@ export const getUserProfile = async (uid: string): Promise<FirestoreUser | null>
   try {
     const userDoc = await getDoc(doc(db, "users", uid));
     if (!userDoc.exists()) return null;
-    return userDoc.data() as FirestoreUser;
+    const data = userDoc.data() as FirestoreUser;
+    return {
+      ...data,
+      freeBookingsUsed: typeof data.freeBookingsUsed === "number" ? data.freeBookingsUsed : 0,
+    };
   } catch (error) {
     console.error("[Auth] getUserProfile error:", error);
     return null;
@@ -367,6 +375,7 @@ export const updateUserProfile = async (
         role,
         phone: updates.phone || "",
         city: updates.city || "",
+        freeBookingsUsed: 0,
         createdAt: now,
         updatedAt: now,
       };
@@ -473,3 +482,60 @@ function buildWorkerDoc(
     updatedAt: now,
   };
 }
+
+export const getUserFreeBookingsUsed = async (uid: string): Promise<number> => {
+  if (!db) return 0;
+  try {
+    const userDoc = await getDoc(doc(db, "users", uid));
+    if (!userDoc.exists()) return 0;
+    const data = userDoc.data();
+    return typeof data.freeBookingsUsed === "number" ? data.freeBookingsUsed : 0;
+  } catch (error) {
+    console.error("[Auth] getUserFreeBookingsUsed error:", error);
+    return 0;
+  }
+};
+
+export const incrementUserFreeBookings = async (
+  uid: string
+): Promise<{ success: boolean; error?: string }> => {
+  if (!db) return { success: false, error: "Database not available" };
+  try {
+    const now = new Date();
+    const userRef = doc(db, "users", uid);
+    try {
+      await updateDoc(userRef, {
+        freeBookingsUsed: increment(1),
+        updatedAt: now,
+      });
+    } catch {
+      await setDoc(
+        userRef,
+        {
+          freeBookingsUsed: increment(1),
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+    }
+
+    try {
+      const custRef = doc(db, "customers", uid);
+      await updateDoc(custRef, {
+        freeBookingsUsed: increment(1),
+        updatedAt: now,
+      });
+    } catch {
+      // Optional customer collection doc
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("[Auth] incrementUserFreeBookings error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to increment free bookings count",
+    };
+  }
+};
+

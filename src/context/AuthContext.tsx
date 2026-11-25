@@ -110,13 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setLoading(false);
             },
             async (snapshotError) => {
-              console.error("[AuthProvider] Realtime user doc listener error:", snapshotError);
+              console.warn("[AuthProvider] Realtime user doc listener warning (offline or reconnecting):", snapshotError);
               await fetchProfileAndRole(firebaseUser.uid);
               setLoading(false);
             }
           );
         } catch (listenerError) {
-          console.error("[AuthProvider] Failed to attach snapshot listener:", listenerError);
+          console.warn("[AuthProvider] Snapshot listener attachment warning:", listenerError);
           await fetchProfileAndRole(firebaseUser.uid);
           setLoading(false);
         }

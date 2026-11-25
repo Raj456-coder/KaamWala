@@ -6,7 +6,7 @@ import { initAdmin, adminDb } from "@/lib/firebaseAdmin";
  *
  * 1. Outbound SMS:
  *    Sends SMS notification to non-smartphone/feature-phone workers within 5km radius:
- *    "KaamWala Alert: New Booking for [Service] at [Time]. Address: [Address]. Reply YES to accept."
+ *    "Kaamigo Alert: New Booking for [Service] at [Time]. Address: [Address]. Reply YES to accept."
  *
  * 2. Inbound Webhook Reply:
  *    Receives SMS replies (e.g. Twilio / Fast2SMS webhook with Body: "YES") from worker's phone number
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const bookingId = body.bookingId || "booking_test";
     const workerCount = body.workerCount || 1;
 
-    const smsMessage = `KaamWala Alert: New Booking for ${service} at ${time}. Location: ${address}. Reply YES to accept. Booking #${bookingId.slice(0, 6)}`;
+    const smsMessage = `Kaamigo Alert: New Booking for ${service} at ${time}. Location: ${address}. Reply YES to accept. Booking #${bookingId.slice(0, 6)}`;
 
     console.log(`[SMS Gateway Simulated Webhook] Sent to ${workerCount} feature-phone workers:`);
     console.log(`Payload: "${smsMessage}"`);

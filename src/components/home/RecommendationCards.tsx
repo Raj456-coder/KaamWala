@@ -121,7 +121,7 @@ export default function RecommendationCards() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <RecommendationSection
           title="Recommended For You"
-          subtitle="AI-powered picks based on your preferences"
+          subtitle="Curated picks based on your activity and preferences"
           workers={recommended}
           icon={<Star className="w-7 h-7 text-warning" />}
           loading={loading && recommended.length === 0}

@@ -49,8 +49,8 @@ export default function RoleSelectPage() {
           role === "worker"
             ? "/worker-dashboard"
             : role === "admin"
-            ? "/admin"
-            : "/customer-dashboard";
+              ? "/admin"
+              : "/customer-dashboard";
         window.location.href = destination;
         return;
       }
@@ -65,8 +65,8 @@ export default function RoleSelectPage() {
             fetchedRole === "worker"
               ? "/worker-dashboard"
               : fetchedRole === "admin"
-              ? "/admin"
-              : "/customer-dashboard";
+                ? "/admin"
+                : "/customer-dashboard";
           window.location.href = destination;
           return;
         }
@@ -124,48 +124,42 @@ export default function RoleSelectPage() {
     <main className="min-h-screen bg-surface">
       <div className="min-h-screen flex flex-col lg:flex-row">
         {/* Left Side */}
-        <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-primary via-primary-700 to-primary-900 overflow-hidden">
-          <div className="absolute inset-0">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-primary/30 to-secondary/10 rounded-full blur-3xl" />
-          </div>
-
+        <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden">
           <div className="relative z-10 flex flex-col justify-center px-12 max-w-lg">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8 }}
             >
-              <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-8 backdrop-blur-sm">
-                <Users className="w-8 h-8 text-white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-8 shadow-xs">
+                <Users className="w-6 h-6 text-white" />
               </div>
 
               <h1 className="text-4xl lg:text-5xl font-bold font-heading text-white mb-4 leading-tight">
                 Choose Your Role
               </h1>
 
-              <p className="text-lg text-primary-100 max-w-md mb-8 leading-relaxed">
-                Select how you want to use KaamWala and we&apos;ll tailor
+              <p className="text-lg text-slate-300 max-w-md mb-8 leading-relaxed">
+                Select how you want to use Kaamigo and we&apos;ll tailor
                 your experience.
               </p>
 
               <div className="space-y-4">
                 {[
                   {
-                    icon: <Search className="w-5 h-5" />,
+                    icon: <Search className="w-5 h-5 text-primary" />,
                     text: "Find and hire verified workers",
-                    color: "bg-success/20 text-success",
+                    color: "bg-primary-950/80 border border-primary-500/20",
                   },
                   {
-                    icon: <Calendar className="w-5 h-5" />,
+                    icon: <Calendar className="w-5 h-5 text-emerald-400" />,
                     text: "Manage bookings and payments",
-                    color: "bg-warning/20 text-warning",
+                    color: "bg-emerald-950/80 border border-emerald-500/20",
                   },
                   {
-                    icon: <ShieldCheck className="w-5 h-5" />,
+                    icon: <ShieldCheck className="w-5 h-5 text-amber-400" />,
                     text: "Secure and trusted platform",
-                    color: "bg-primary-50 text-primary",
+                    color: "bg-amber-950/80 border border-amber-500/20",
                   },
                 ].map((item, i) => (
                   <motion.div
@@ -173,17 +167,17 @@ export default function RoleSelectPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3 + i * 0.15 }}
-                    className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+                    className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/60 rounded-xl px-4 py-3"
                   >
                     <span
                       className={cn(
-                        "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                        "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0",
                         item.color
                       )}
                     >
                       {item.icon}
                     </span>
-                    <span className="text-sm text-white/90">{item.text}</span>
+                    <span className="text-sm text-slate-200">{item.text}</span>
                   </motion.div>
                 ))}
               </div>
@@ -200,28 +194,28 @@ export default function RoleSelectPage() {
             className="w-full max-w-3xl"
           >
             <div className="lg:hidden mb-6 text-center">
-              <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-primary/25">
-                <Users className="w-7 h-7 text-white" />
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mx-auto mb-3 shadow-xs">
+                <Users className="w-6 h-6 text-white" />
               </div>
               <h1 className="text-2xl font-bold font-heading text-text">
                 Choose Your Role
               </h1>
               <p className="text-text-secondary text-sm mt-1.5">
-                Select how you want to use KaamWala
+                Select how you want to use Kaamigo
               </p>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               {/* Customer Card */}
               <motion.div
-                whileHover={{ scale: 1.02, y: -4 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => setSelectedRole("customer")}
                 className={cn(
-                  "relative cursor-pointer rounded-3xl border-2 p-6 sm:p-8 transition-all duration-300",
+                  "relative cursor-pointer rounded-xl border p-6 sm:p-7 transition-all duration-200",
                   selectedRole === "customer"
-                    ? "border-primary bg-primary/5 dark:bg-primary-950 shadow-xl shadow-primary/20"
-                    : "border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+                    ? "border-primary bg-primary-50/40 dark:bg-primary-950/30 shadow-sm"
+                    : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40 hover:shadow-sm"
                 )}
                 role="button"
                 tabIndex={0}
@@ -236,31 +230,31 @@ export default function RoleSelectPage() {
               >
                 {selectedRole === "customer" && (
                   <div className="absolute top-4 right-4">
-                    <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                      <CheckCircle2 className="w-5 h-5 text-white" fill="white" />
+                    <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center shadow-xs">
+                      <CheckCircle2 className="w-4 h-4 text-white" />
                     </div>
                   </div>
                 )}
 
                 <div
                   className={cn(
-                    "w-14 h-14 rounded-2xl flex items-center justify-center mb-5 transition-all duration-300",
+                    "w-12 h-12 rounded-lg flex items-center justify-center mb-5 transition-all duration-200",
                     selectedRole === "customer"
                       ? "bg-primary text-white"
-                      : "bg-primary-50 text-primary dark:bg-primary-950"
+                      : "bg-primary-50 text-primary dark:bg-primary-950/60 border border-primary-100 dark:border-primary-900"
                   )}
                 >
-                  <Users className="w-7 h-7" />
+                  <Users className="w-6 h-6" />
                 </div>
 
-                <h3 className="text-xl font-bold font-heading text-text mb-2">
+                <h3 className="text-lg font-bold font-heading text-text mb-1.5">
                   Customer
                 </h3>
                 <p className="text-text-secondary text-sm mb-5">
                   I want to hire trusted workers.
                 </p>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {[
                     { icon: <Search className="w-4 h-4" />, text: "Find verified workers" },
                     { icon: <Calendar className="w-4 h-4" />, text: "Book services" },
@@ -268,14 +262,14 @@ export default function RoleSelectPage() {
                   ].map((item, i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-3 text-sm"
+                      className="flex items-center gap-2.5 text-sm"
                     >
                       <span
                         className={cn(
-                          "w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0",
+                          "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 text-xs",
                           selectedRole === "customer"
                             ? "bg-primary/10 text-primary"
-                            : "bg-slate-100 text-text-muted dark:bg-slate-900"
+                            : "bg-gray-100 text-text-muted dark:bg-slate-800"
                         )}
                       >
                         {item.icon}
@@ -284,7 +278,7 @@ export default function RoleSelectPage() {
                         className={cn(
                           "transition-colors duration-200",
                           selectedRole === "customer"
-                            ? "text-text"
+                            ? "text-text font-medium"
                             : "text-text-secondary"
                         )}
                       >
@@ -297,14 +291,14 @@ export default function RoleSelectPage() {
 
               {/* Worker Card */}
               <motion.div
-                whileHover={{ scale: 1.02, y: -4 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => setSelectedRole("worker")}
                 className={cn(
-                  "relative cursor-pointer rounded-3xl border-2 p-6 sm:p-8 transition-all duration-300",
+                  "relative cursor-pointer rounded-xl border p-6 sm:p-7 transition-all duration-200",
                   selectedRole === "worker"
-                    ? "border-secondary bg-secondary/5 dark:bg-secondary-950 shadow-xl shadow-secondary/20"
-                    : "border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl hover:border-secondary/30 hover:shadow-lg hover:shadow-secondary/5"
+                    ? "border-primary bg-primary-50/40 dark:bg-primary-950/30 shadow-sm"
+                    : "border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40 hover:shadow-sm"
                 )}
                 role="button"
                 tabIndex={0}
@@ -319,31 +313,31 @@ export default function RoleSelectPage() {
               >
                 {selectedRole === "worker" && (
                   <div className="absolute top-4 right-4">
-                    <div className="w-8 h-8 bg-secondary rounded-full flex items-center justify-center">
-                      <CheckCircle2 className="w-5 h-5 text-white" fill="white" />
+                    <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center shadow-xs">
+                      <CheckCircle2 className="w-4 h-4 text-white" />
                     </div>
                   </div>
                 )}
 
                 <div
                   className={cn(
-                    "w-14 h-14 rounded-2xl flex items-center justify-center mb-5 transition-all duration-300",
+                    "w-12 h-12 rounded-lg flex items-center justify-center mb-5 transition-all duration-200",
                     selectedRole === "worker"
-                      ? "bg-secondary text-white"
-                      : "bg-secondary-50 text-secondary dark:bg-secondary-950"
+                      ? "bg-primary text-white"
+                      : "bg-primary-50 text-primary dark:bg-primary-950/60 border border-primary-100 dark:border-primary-900"
                   )}
                 >
-                  <Briefcase className="w-7 h-7" />
+                  <Briefcase className="w-6 h-6" />
                 </div>
 
-                <h3 className="text-xl font-bold font-heading text-text mb-2">
+                <h3 className="text-lg font-bold font-heading text-text mb-1.5">
                   Worker
                 </h3>
                 <p className="text-text-secondary text-sm mb-5">
                   I want to earn by providing professional services.
                 </p>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {[
                     { icon: <UserPlus className="w-4 h-4" />, text: "Create your profile" },
                     { icon: <Bell className="w-4 h-4" />, text: "Receive hiring requests" },
@@ -351,14 +345,14 @@ export default function RoleSelectPage() {
                   ].map((item, i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-3 text-sm"
+                      className="flex items-center gap-2.5 text-sm"
                     >
                       <span
                         className={cn(
-                          "w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0",
+                          "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 text-xs",
                           selectedRole === "worker"
-                            ? "bg-secondary/10 text-secondary"
-                            : "bg-slate-100 text-text-muted dark:bg-slate-900"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-gray-100 text-text-muted dark:bg-slate-800"
                         )}
                       >
                         {item.icon}
@@ -367,7 +361,7 @@ export default function RoleSelectPage() {
                         className={cn(
                           "transition-colors duration-200",
                           selectedRole === "worker"
-                            ? "text-text"
+                            ? "text-text font-medium"
                             : "text-text-secondary"
                         )}
                       >
@@ -380,7 +374,7 @@ export default function RoleSelectPage() {
             </div>
 
             {error && (
-              <div className="mt-6 flex items-center gap-2 rounded-2xl bg-danger/10 border border-danger/20 text-danger px-4 py-3 text-sm">
+              <div className="mt-6 flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/20 text-danger px-4 py-3 text-sm">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 {error}
               </div>
@@ -404,9 +398,9 @@ export default function RoleSelectPage() {
                 {isLoading
                   ? "Setting up..."
                   : "Continue" +
-                    (selectedRole === "customer"
-                      ? " as Customer"
-                      : selectedRole === "worker"
+                  (selectedRole === "customer"
+                    ? " as Customer"
+                    : selectedRole === "worker"
                       ? " as Worker"
                       : "")}
               </Button>
@@ -430,7 +424,7 @@ export default function RoleSelectPage() {
 
       <style>{`
         *:focus-visible {
-          outline: 2px solid rgba(37, 99, 235, 0.5);
+          outline: 2px solid rgba(249, 115, 22, 0.5);
           outline-offset: 2px;
           border-radius: 4px;
         }

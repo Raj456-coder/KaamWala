@@ -1,5 +1,5 @@
 /**
- * Centralized Pricing Configuration for KaamWala
+ * Centralized Pricing Configuration for Kaamigo
  * Single source of truth for standard category hourly rates and ranges
  * Synchronizes:
  * - "Find Services" (Auto-match aggregator)

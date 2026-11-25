@@ -32,15 +32,15 @@ export const CATEGORIES: Category[] = [
 
 
 export const TESTIMONIALS: Testimonial[] = [
-  { id: "1", name: "Priya Mehta", role: "Homeowner", avatar: "/images/testimonials/avatar-1.jpg", content: "Found an amazing electrician within minutes. The worker was verified, professional, and finished the job on time. Highly recommend KaamWala!", rating: 5 },
-  { id: "2", name: "Rahul Gupta", role: "Business Owner", avatar: "/images/testimonials/avatar-2.jpg", content: "We use KaamWala for all our office maintenance needs. The quality of workers is consistently excellent and pricing is transparent.", rating: 5 },
-  { id: "3", name: "Anjali Singh", role: "Rental Property Manager", avatar: "/images/testimonials/avatar-3.jpg", content: "Managing multiple properties is now so much easier. KaamWala connects us with reliable workers instantly. The verification process gives us peace of mind.", rating: 4 },
+  { id: "1", name: "Priya Mehta", role: "Homeowner", avatar: "/images/testimonials/avatar-1.jpg", content: "Found an amazing electrician within minutes. The worker was verified, professional, and finished the job on time. Highly recommend Kaamigo!", rating: 5 },
+  { id: "2", name: "Rahul Gupta", role: "Business Owner", avatar: "/images/testimonials/avatar-2.jpg", content: "We use Kaamigo for all our office maintenance needs. The quality of workers is consistently excellent and pricing is transparent.", rating: 5 },
+  { id: "3", name: "Anjali Singh", role: "Rental Property Manager", avatar: "/images/testimonials/avatar-3.jpg", content: "Managing multiple properties is now so much easier. Kaamigo connects us with reliable workers instantly. The verification process gives us peace of mind.", rating: 4 },
   { id: "4", name: "Vikram Joshi", role: "Restaurant Owner", avatar: "/images/testimonials/avatar-4.jpg", content: "The platform is incredibly easy to use. I needed a plumber urgently and found one within 2km. The worker arrived on time and did a great job.", rating: 5 },
 ];
 
 export const FAQS: FAQ[] = [
-  { id: "1", question: "How do I find a worker on KaamWala?", answer: "Simply search for the service you need, browse verified workers near you, check their ratings and experience, and book instantly. You can also call or WhatsApp them directly." },
-  { id: "2", question: "Are all workers verified?", answer: "Yes, every worker on KaamWala goes through a thorough verification process including ID verification, skill assessment, and background checks to ensure your safety." },
+  { id: "1", question: "How do I find a worker on Kaamigo?", answer: "Simply search for the service you need, browse verified workers near you, check their ratings and experience, and book instantly. You can also call or WhatsApp them directly." },
+  { id: "2", question: "Are all workers verified?", answer: "Yes, every worker on Kaamigo goes through a thorough verification process including ID verification, skill assessment, and background checks to ensure your safety." },
   { id: "3", question: "How much does it cost to hire a worker?", answer: "Costs vary by service type, worker experience, and job complexity. You can view hourly rates upfront before booking. There are no hidden charges." },
   { id: "4", question: "Can I cancel or reschedule a booking?", answer: "Yes, you can cancel or reschedule bookings up to 2 hours before the scheduled time without any cancellation fee." },
   { id: "5", question: "Is my payment secure?", answer: "Absolutely. We use secure payment gateways with bank-grade encryption. You can pay online or cash on service completion." },

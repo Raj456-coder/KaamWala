@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-title KaamWala Development Server
+title Kaamigo Development Server
 
 :: =====================================================================
 :: 1. Dynamic Directory Detection
@@ -54,7 +54,7 @@ if "%LOCAL_IP%"=="" set "LOCAL_IP=127.0.0.1"
 :: =====================================================================
 cls
 echo ===============================================================================
-echo                           KAAMWALA WEB APPLICATION
+echo                            KAAMIGO WEB APPLICATION
 echo ===============================================================================
 echo.
 echo   Localhost URL : http://localhost:3000
@@ -86,13 +86,13 @@ call npm run dev -- -H 0.0.0.0
 if %ERRORLEVEL% neq 0 (
     echo.
     echo ===============================================================================
-    echo [ERROR] KaamWala server terminated with exit code %ERRORLEVEL%.
+    echo [ERROR] Kaamigo server terminated with exit code %ERRORLEVEL%.
     echo Check the error traces above to diagnose the issue.
     echo ===============================================================================
     echo.
 ) else (
     echo.
-    echo [INFO] KaamWala server shut down cleanly.
+    echo [INFO] Kaamigo server shut down cleanly.
     echo.
 )
 

@@ -1,6 +1,6 @@
-# KaamWala — Deployment Guide
+# Kaamigo — Deployment Guide
 
-This guide explains how to deploy KaamWala to production on Vercel with Firebase.
+This guide explains how to deploy Kaamigo to production on Vercel with Firebase.
 
 ## 1. Prerequisites
 
@@ -30,7 +30,7 @@ In Vercel → Project Settings → Environment Variables, add the following:
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Firebase sender ID |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase app ID |
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Google Analytics measurement ID (optional) |
-| `NEXT_PUBLIC_SITE_URL` | Production URL, e.g. `https://kaamwala.com` |
+| `NEXT_PUBLIC_SITE_URL` | Production URL, e.g. `https://kamigo.in` |
 
 ### Payment Provider (Public key only)
 

@@ -8,6 +8,7 @@ export interface FirestoreUser {
   role: UserRole;
   photoURL?: string;
   city?: string;
+  freeBookingsUsed?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +35,7 @@ export interface CustomerDoc {
   savedWorkers: string[];
   reviewsGiven: string[];
   walletBalance?: number;
+  freeBookingsUsed?: number;
   savedAddresses?: CustomerAddress[];
   createdAt: Date;
   updatedAt: Date;
@@ -72,6 +74,9 @@ export interface WorkerDoc {
   phone?: string;
   photoURL?: string;
   role: "worker";
+  category?: string;
+  categorySlug?: string;
+  hourlyRate?: number;
 
   personalInfo: {
     fullName: string;
@@ -117,8 +122,14 @@ export interface WorkerDoc {
     area?: string;
     latitude?: number;
     longitude?: number;
+    lat?: number;
+    lng?: number;
+    geohash?: string;
     locationUpdatedAt?: Date;
   };
+  geohash?: string;
+  lat?: number;
+  lng?: number;
 
   verificationStatus: WorkerVerificationStatus;
   verificationDocuments?: {
@@ -161,6 +172,7 @@ export interface BookingDoc {
   amount: number;
   earnings?: number;
   platformFee?: number;
+  isFreeBooking?: boolean;
   startOtp?: string;
   otpGeneratedAt?: Date | string;
   otpVerifiedAt?: Date | string;
@@ -168,6 +180,9 @@ export interface BookingDoc {
   refundStatus?: "credited_to_wallet" | "no_refund_after_10min" | "none";
   isBroadcast?: boolean;
   broadcastedWorkerIds?: string[];
+  broadcastExpiresAt?: Date | string;
+  broadcastTimeoutSeconds?: number;
+  acceptedAt?: Date | string;
   coordinates?: {
     latitude: number;
     longitude: number;
@@ -255,13 +270,13 @@ export interface NotificationDoc {
   createdAt: Date;
 }
 
- export interface AdminStats {
-   totalUsers: number;
-   totalWorkers: number;
-   verifiedWorkers: number;
-   pendingVerifications: number;
-   activeBookings: number;
-   completedBookings: number;
-   totalTransactions: number;
-   activeAdvertisements: number;
- }
+export interface AdminStats {
+  totalUsers: number;
+  totalWorkers: number;
+  verifiedWorkers: number;
+  pendingVerifications: number;
+  activeBookings: number;
+  completedBookings: number;
+  totalTransactions: number;
+  activeAdvertisements: number;
+}

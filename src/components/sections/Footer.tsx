@@ -56,7 +56,7 @@ export default function Footer() {
               <div className="relative w-10 h-10 flex-shrink-0 flex items-center justify-center bg-transparent">
                 <Image
                   src="/logo.png?v=2"
-                  alt="KaamWala Logo"
+                  alt="Kaamigo Logo"
                   width={40}
                   height={40}
                   className="object-contain w-full h-full bg-transparent"
@@ -64,12 +64,12 @@ export default function Footer() {
                 />
               </div>
               <span className="text-2xl font-bold font-heading text-white tracking-tight">
-                Kaam<span className="text-primary">Wala</span>
+                Kaami<span className="text-primary">go</span>
               </span>
             </Link>
             <p className="text-slate-400 mb-6 max-w-sm leading-relaxed">
               India&apos;s most trusted platform to find verified local workers
-              for all your home and business needs. Har Kaam Ka Sahi Wala.
+              on-demand for all your home and business needs. Local Services On-Demand.
             </p>
             <div className="space-y-3">
               <a
@@ -116,7 +116,7 @@ export default function Footer() {
 
         <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-slate-500">
-            &copy; {new Date().getFullYear()} KaamWala. All rights reserved.
+            &copy; {new Date().getFullYear()} Kaamigo. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-sm text-slate-400">
             <Link href="/terms" className="hover:text-primary transition-colors" id="footer-terms-bottom-link">
