@@ -220,12 +220,12 @@ export async function saveWorkerProfile(
 
     const updatedServiceArea = workerData.serviceArea
       ? {
-          ...workerData.serviceArea,
-          ...(lat !== undefined && { latitude: lat, lat }),
-          ...(lng !== undefined && { longitude: lng, lng }),
-          ...(geohash && { geohash }),
-          locationUpdatedAt: workerData.serviceArea.locationUpdatedAt || now,
-        }
+        ...workerData.serviceArea,
+        ...(lat !== undefined && { latitude: lat, lat }),
+        ...(lng !== undefined && { longitude: lng, lng }),
+        ...(geohash && { geohash }),
+        locationUpdatedAt: workerData.serviceArea.locationUpdatedAt || now,
+      }
       : workerData.serviceArea;
 
     await setDoc(
@@ -238,8 +238,48 @@ export async function saveWorkerProfile(
         serviceArea: updatedServiceArea,
         createdAt: now,
         updatedAt: now,
-      })
+      }),
+      { merge: true }
     );
+
+    // Sync dual-role metadata onto users/{uid} without disturbing existing customerProfile
+    try {
+      const userRef = doc(db, "users", workerData.uid);
+      const workerCategory =
+        workerData.categorySlug ||
+        workerData.category ||
+        workerData.professionalInfo?.category ||
+        workerData.professionalInfo?.profession ||
+        "";
+      await setDoc(
+        userRef,
+        sanitizeForFirestore({
+          uid: workerData.uid,
+          name: workerData.name,
+          email: workerData.email,
+          phone: workerData.phone,
+          role: "worker",
+          roles: arrayUnion("worker"),
+          activeMode: "worker",
+          hasWorkerProfile: true,
+          isOnline: workerData.isOnline ?? workerData.isAvailable ?? true,
+          category: workerCategory,
+          city: workerData.serviceArea?.city || "Mathura",
+          workerProfile: {
+            category: workerCategory,
+            isOnline: workerData.isOnline ?? workerData.isAvailable ?? true,
+            experience: workerData.professionalInfo?.experience ?? 0,
+            city: workerData.serviceArea?.city || "Mathura",
+            rating: workerData.rating ?? 4.9,
+            updatedAt: now,
+          },
+          updatedAt: now,
+        }),
+        { merge: true }
+      );
+    } catch (userSyncErr) {
+      console.warn("Non-blocking user dual-role sync warning:", userSyncErr);
+    }
     return { error: null };
   } catch (error: unknown) {
     return { error: (error as Error).message || "Failed to save worker profile." };
@@ -544,13 +584,104 @@ export async function updateWorkerAvailability(
   }
 
   try {
-    await updateDoc(doc(db, "workers", workerId), sanitizeForFirestore({
-      isAvailable,
-      updatedAt: new Date(),
-    }));
+    const now = new Date();
+    await Promise.all([
+      setDoc(
+        doc(db, "workers", workerId),
+        sanitizeForFirestore({
+          uid: workerId,
+          isAvailable,
+          isOnline: isAvailable,
+          updatedAt: now,
+        }),
+        { merge: true }
+      ),
+      setDoc(
+        doc(db, "users", workerId),
+        sanitizeForFirestore({
+          isOnline: isAvailable,
+          updatedAt: now,
+        }),
+        { merge: true }
+      ),
+    ]);
     return { error: null };
   } catch (error: unknown) {
     return { error: (error as Error).message || "Failed to update availability." };
+  }
+}
+
+/**
+ * Saves or updates a worker's quick settings (skill category, city, phone, name, online status)
+ * across both `users/{uid}` and `workers/{uid}` documents without overwriting existing data.
+ */
+export async function updateWorkerQuickSettings(
+  workerId: string,
+  settings: {
+    category?: string;
+    professionName?: string;
+    city?: string;
+    phone?: string;
+    name?: string;
+    isOnline?: boolean;
+  }
+): Promise<{ error: string | null }> {
+  if (!db) {
+    return { error: "Firestore is not available." };
+  }
+
+  try {
+    const now = new Date();
+    const normalizedSlug = settings.category ? slugify(settings.category) : undefined;
+
+    const userUpdate: Record<string, unknown> = {
+      uid: workerId,
+      role: "worker",
+      updatedAt: now,
+    };
+    const workerUpdate: Record<string, unknown> = {
+      uid: workerId,
+      role: "worker",
+      updatedAt: now,
+    };
+
+    if (normalizedSlug !== undefined) {
+      userUpdate.category = normalizedSlug;
+      workerUpdate.category = normalizedSlug;
+      workerUpdate.categorySlug = normalizedSlug;
+      workerUpdate["professionalInfo.category"] = normalizedSlug;
+      if (settings.professionName) {
+        workerUpdate["professionalInfo.profession"] = settings.professionName;
+      }
+    }
+    if (settings.city !== undefined) {
+      userUpdate.city = settings.city;
+      workerUpdate["serviceArea.city"] = settings.city;
+    }
+    if (settings.phone !== undefined) {
+      userUpdate.phone = settings.phone;
+      workerUpdate.phone = settings.phone;
+      workerUpdate["personalInfo.phone"] = settings.phone;
+    }
+    if (settings.name !== undefined) {
+      userUpdate.name = settings.name;
+      workerUpdate.name = settings.name;
+      workerUpdate["personalInfo.fullName"] = settings.name;
+    }
+    if (settings.isOnline !== undefined) {
+      userUpdate.isOnline = settings.isOnline;
+      workerUpdate.isOnline = settings.isOnline;
+      workerUpdate.isAvailable = settings.isOnline;
+    }
+
+    await Promise.all([
+      setDoc(doc(db, "users", workerId), sanitizeForFirestore(userUpdate), { merge: true }),
+      setDoc(doc(db, "workers", workerId), sanitizeForFirestore(workerUpdate), { merge: true }),
+    ]);
+
+    return { error: null };
+  } catch (error: unknown) {
+    return { error: (error as Error).message || "Failed to update worker settings." };
   }
 }
 
@@ -667,8 +798,20 @@ export async function getSavedWorkers(
       return { workers: [], error: null };
     }
 
-    const customerData = customerDoc.data() as CustomerDoc;
-    const savedWorkerIds = customerData.savedWorkers || [];
+    const customerData = customerDoc.data() as Omit<CustomerDoc, "savedWorkers"> & {
+      savedWorkers?: unknown;
+    };
+    const rawSaved = customerData.savedWorkers;
+    const savedWorkerIds: string[] = Array.isArray(rawSaved)
+      ? rawSaved.filter((id): id is string => typeof id === "string" && id.length > 0)
+      : rawSaved &&
+        typeof rawSaved === "object" &&
+        "Tr" in rawSaved &&
+        Array.isArray((rawSaved as { Tr?: unknown }).Tr)
+        ? ((rawSaved as { Tr: unknown[] }).Tr).filter(
+          (id): id is string => typeof id === "string" && id.length > 0
+        )
+        : [];
 
     if (savedWorkerIds.length === 0) {
       return { workers: [], error: null };

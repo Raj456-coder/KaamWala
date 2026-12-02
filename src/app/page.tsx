@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/sections/Navbar";
 import Hero from "@/components/sections/Hero";
 import SearchBar from "@/components/sections/SearchBar";
@@ -13,24 +14,38 @@ import Newsletter from "@/components/sections/Newsletter";
 import FAQ from "@/components/sections/FAQ";
 import CTASection from "@/components/sections/CTASection";
 import Footer from "@/components/sections/Footer";
+import InstallAppBanner from "@/components/pwa/InstallAppBanner";
 import RecommendationCards from "@/components/home/RecommendationCards";
 import WorkerCard from "@/components/workers/WorkerCard";
 import { WorkerCardSkeleton } from "@/components/ui/LoadingSkeleton";
 import { getFeaturedWorkers, mapWorkerDocsToProfiles, searchNearbyWorkers } from "@/services/firestoreService";
 import { WorkerProfile } from "@/types";
 import { useLocation } from "@/hooks/useLocation";
+import { useAuth } from "@/hooks/useAuth";
 import Button from "@/components/ui/Button";
-import { MapPin, AlertCircle } from "lucide-react";
+import { MapPin, AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
+  const router = useRouter();
+  const { user, activeMode, isWorker, loading: authLoading } = useAuth();
   const [workers, setWorkers] = useState<WorkerProfile[]>([]);
   const [nearbyWorkers, setNearbyWorkers] = useState<WorkerProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const { location, status, error: locationError, detectLocation } = useLocation();
 
+  const isWorkerUser = Boolean(user && (activeMode === "worker" || isWorker));
+
+  // Partner Mode Redirect: Only auto-redirect when user's activeMode is 'worker'
   useEffect(() => {
+    if (!authLoading && user && isWorkerUser) {
+      router.replace("/worker-dashboard");
+    }
+  }, [authLoading, user, isWorkerUser, router]);
+
+  useEffect(() => {
+    if (isWorkerUser) return;
     let active = true;
     const fetchWorkers = async () => {
       setLoading(true);
@@ -50,9 +65,10 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isWorkerUser]);
 
   useEffect(() => {
+    if (isWorkerUser) return;
     const fetchNearby = async () => {
       if (!location) return;
       setNearbyLoading(true);
@@ -81,16 +97,38 @@ export default function Home() {
     };
 
     fetchNearby();
-  }, [location]);
+  }, [location, isWorkerUser]);
 
   const handleFindNearby = async () => {
     await detectLocation();
   };
 
+  // Show clean Partner Mode loading overlay while checking/redirecting logged-in Worker
+  if ((authLoading && user) || (!authLoading && user && isWorkerUser)) {
+    return (
+      <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 max-w-sm w-full text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 border border-orange-200 flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-extrabold font-heading text-slate-900">
+              Kaamigo Partner Mode
+            </h2>
+            <p className="text-xs text-slate-500">
+              Opening your Partner Duty Dashboard...
+            </p>
+          </div>
+          <Loader2 className="w-6 h-6 text-orange-500 animate-spin mx-auto" />
+        </div>
+      </main>
+    );
+  }
+
   const displayNearby = nearbyWorkers.length > 0 ? nearbyWorkers : workers;
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen overflow-x-clip">
       <Navbar />
       <Hero />
       <SearchBar />
@@ -218,6 +256,7 @@ export default function Home() {
       <Newsletter />
       <FAQ />
       <CTASection />
+      <InstallAppBanner />
       <Footer />
     </main>
   );

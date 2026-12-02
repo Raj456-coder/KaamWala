@@ -27,12 +27,13 @@ import { useRouter } from "next/navigation";
 
 export interface SearchingWorkersRadarProps {
   bookingId: string;
-  otp: string;
+  otp?: string;
   serviceCategory: string;
   serviceName: string;
   coordinates: Coordinates;
   address: string;
   isFree?: boolean;
+  hideFooterActions?: boolean;
   onClose?: () => void;
   onViewBooking?: (id: string) => void;
 }
@@ -45,6 +46,7 @@ export default function SearchingWorkersRadar({
   coordinates,
   address,
   isFree = false,
+  hideFooterActions = false,
   onClose,
   onViewBooking,
 }: SearchingWorkersRadarProps) {
@@ -102,7 +104,7 @@ export default function SearchingWorkersRadar({
   }, [bookingId]);
 
   const handleCopyOtp = () => {
-    if (navigator?.clipboard) {
+    if (otp && navigator?.clipboard) {
       navigator.clipboard.writeText(otp);
       setCopiedOtp(true);
       setTimeout(() => setCopiedOtp(false), 2000);
@@ -130,7 +132,7 @@ export default function SearchingWorkersRadar({
       <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden">
         {/* Subtle background radar ring animation */}
         <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full border-4 border-white/20 animate-ping pointer-events-none" />
-        
+
         <div className="flex items-center justify-between gap-3 relative z-10">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center flex-shrink-0 border border-white/30">
@@ -145,8 +147,8 @@ export default function SearchingWorkersRadar({
               </div>
               <h3 className="text-lg sm:text-xl font-black font-heading leading-tight">
                 {bookingStatus === "accepted"
-                  ? `${assignedWorker?.name || "A worker"} accepted your ride!`
-                  : `Searching for ${serviceName || "Nearby"} Workers...`}
+                  ? `${assignedWorker?.name || "A worker"} accepted your request!`
+                  : `Broadcasting your ${serviceName || "Service"} request to verified workers nearby...`}
               </h3>
             </div>
           </div>
@@ -270,67 +272,86 @@ export default function SearchingWorkersRadar({
         )}
       </AnimatePresence>
 
-      {/* Prominent 4-Digit Job Start OTP Card */}
-      <div className="p-4 rounded-2xl bg-gradient-to-tr from-primary-50 to-primary-100/70 dark:from-slate-900 dark:to-primary-950/60 border-2 border-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-              Your 4-Digit Job Start OTP
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
-              {isFree ? "Free Booking Applied" : "₹10 Paid"}
-            </span>
+      {/* Prominent Security Notice OR Legacy Pre-Generated OTP Card */}
+      {otp ? (
+        <div className="p-4 rounded-2xl bg-gradient-to-tr from-primary-50 to-primary-100/70 dark:from-slate-900 dark:to-primary-950/60 border-2 border-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                Your 4-Digit Job Start OTP
+              </span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
+                {isFree ? "Free Booking Applied" : "₹10 Paid"}
+              </span>
+            </div>
+            <p className="text-xs text-text-secondary mt-0.5">
+              Share this code with your worker only after they arrive at your location.
+            </p>
           </div>
-          <p className="text-xs text-text-secondary mt-0.5">
-            Share this code with your worker only after they arrive at your location.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="text-3xl font-black tracking-widest text-text font-mono py-1 px-3.5 bg-white dark:bg-slate-800 rounded-xl border border-primary/30 shadow-inner">
-            {otp}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <div className="text-3xl font-black tracking-widest text-text font-mono py-1 px-3.5 bg-white dark:bg-slate-800 rounded-xl border border-primary/30 shadow-inner">
+              {otp}
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyOtp}
+              className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-text-secondary hover:text-primary transition-colors shadow-sm"
+              title="Copy OTP"
+            >
+              {copiedOtp ? (
+                <Check className="w-4 h-4 text-emerald-500" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyOtp}
-            className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-text-secondary hover:text-primary transition-colors shadow-sm"
-            title="Copy OTP"
-          >
-            {copiedOtp ? (
-              <Check className="w-4 h-4 text-emerald-500" />
-            ) : (
-              <Copy className="w-4 h-4" />
-            )}
-          </button>
         </div>
-      </div>
+      ) : (
+        <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-white border border-orange-200 text-orange-600 flex items-center justify-center flex-shrink-0">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm font-bold text-slate-900">
+              Doorstep OTP Identity Security Active
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              Once a nearby verified partner accepts, ask them for their 4-digit Kaamigo OTP at
+              your doorstep and verify it here before allowing entry.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-2.5 justify-between pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            if (onClose) onClose();
-            router.push("/customer-dashboard");
-          }}
-          className="text-xs"
-        >
-          Go to Dashboard
-        </Button>
+      {!hideFooterActions && (
+        <div className="flex flex-col sm:flex-row gap-2.5 justify-between pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (onClose) onClose();
+              router.push("/customer-dashboard");
+            }}
+            className="text-xs"
+          >
+            Go to Dashboard
+          </Button>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={handleNavigateToDetails}
-          rightIcon={<ArrowRight className="w-4 h-4" />}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20"
-        >
-          View Live Tracking & Details
-        </Button>
-      </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={handleNavigateToDetails}
+            rightIcon={<ArrowRight className="w-4 h-4" />}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20"
+          >
+            View Live Tracking & Details
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

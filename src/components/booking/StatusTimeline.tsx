@@ -10,26 +10,35 @@ interface StatusTimelineProps {
 }
 
 const STATUS_FLOW: Record<string, string[]> = {
+  searching: ["pending"],
   pending: ["pending"],
   confirmed: ["pending", "accepted"],
   accepted: ["pending", "accepted"],
   rejected: ["pending", "rejected"],
   cancelled: ["pending", "cancelled"],
   "in-progress": ["pending", "accepted", "in-progress"],
+  in_progress: ["pending", "accepted", "in-progress"],
   completed: ["pending", "accepted", "in-progress", "completed"],
 };
 
 export default function StatusTimeline({ booking }: StatusTimelineProps) {
+  const normalizedStatus =
+    booking.status === "searching"
+      ? "pending"
+      : booking.status === "in_progress"
+        ? "in-progress"
+        : booking.status;
+
   const flow = STATUS_FLOW[booking.status] || ["pending"];
   const steps = [
-    { key: "pending", label: "Booking Requested", icon: Clock },
-    { key: "accepted", label: "Accepted", icon: CheckCircle2 },
-    { key: "in-progress", label: "Service In Progress", icon: Loader2 },
+    { key: "pending", label: booking.status === "searching" ? "Searching Nearby" : "Booking Requested", icon: Clock },
+    { key: "accepted", label: "Worker Assigned", icon: CheckCircle2 },
+    { key: "in-progress", label: "OTP Verified & Working", icon: Loader2 },
     { key: "completed", label: "Completed", icon: CheckCircle2 },
   ];
 
-  const currentIndex = flow.findIndex((s) => s === booking.status);
-  const isTerminal = ["rejected", "cancelled", "completed"].includes(booking.status);
+  const currentIndex = flow.findIndex((s) => s === normalizedStatus);
+  const isTerminal = ["rejected", "cancelled", "completed"].includes(normalizedStatus);
 
   return (
     <div className="relative">
@@ -37,7 +46,7 @@ export default function StatusTimeline({ booking }: StatusTimelineProps) {
         {steps.map((step, index) => {
           const isActive = flow.includes(step.key);
           const isCurrent = isTerminal
-            ? booking.status === step.key
+            ? normalizedStatus === step.key
             : index <= currentIndex && index < flow.length;
           const isLast = index === steps.length - 1;
 

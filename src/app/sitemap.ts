@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/search",
     "/terms",
     "/privacy",
+    "/refund-policy",
+    "/service-delivery",
     "/workers",
   ];
 

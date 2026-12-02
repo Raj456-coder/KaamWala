@@ -15,17 +15,27 @@ import {
   ShieldCheck,
   Zap,
   Clock,
+  Phone,
+  Users,
+  Briefcase,
 } from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { loginUser, getFriendlyAuthError } from "@/services/authService";
-import { auth, googleProvider, signInWithPopup } from "@/lib/firebase";
-import { getUserRole } from "@/services/authService";
+import {
+  loginUser,
+  resolveUserAccessState,
+  unlockRoleForUser,
+  signInWithGoogleSmart,
+} from "@/services/authService";
 import { useAuth } from "@/hooks/useAuth";
+import { AppRoleMode } from "@/types/firestore";
+import MobileOtpAuthBox from "@/components/auth/MobileOtpAuthBox";
 
 export default function LoginPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, error: authContextError } = useAuth();
+  const [selectedRole, setSelectedRole] = useState<AppRoleMode>("customer");
+  const [authTab, setAuthTab] = useState<"mobile" | "email">("mobile");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,20 +45,117 @@ export default function LoginPage() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"error" | "success">("error");
+  const [targetRoleParam, setTargetRoleParam] = useState<AppRoleMode | null>(null);
+  const [redirectUrlParam, setRedirectUrlParam] = useState<string>("");
+
+  const getPostLoginRedirect = useCallback(
+    (resolvedRole: string | null, mode?: AppRoleMode | null) => {
+      const cleanRole = (resolvedRole || "").toLowerCase().trim();
+      if (cleanRole === "admin") return "/admin";
+      const effectiveMode: AppRoleMode | null =
+        mode === "worker" || mode === "customer"
+          ? mode
+          : cleanRole === "worker"
+            ? "worker"
+            : cleanRole === "customer"
+              ? "customer"
+              : null;
+
+      if (effectiveMode === "worker") return "/worker-dashboard";
+      if (effectiveMode === "customer") {
+        if (redirectUrlParam && redirectUrlParam.startsWith("/") && !redirectUrlParam.startsWith("//")) {
+          return redirectUrlParam;
+        }
+        return "/customer-dashboard";
+      }
+      return "/role-select";
+    },
+    [redirectUrlParam]
+  );
 
   useEffect(() => {
-    if (!loading && user) {
-      getUserRole(user.uid).then((role) => {
-        if (role === "worker") {
-          window.location.href = "/worker-dashboard";
-        } else if (role === "admin") {
-          window.location.href = "/admin";
-        } else {
-          window.location.href = role === "customer" ? "/customer-dashboard" : "/role-select";
-        }
-      });
+    if (typeof window === "undefined") return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const emailParam = params.get("email");
+      const targetRole = params.get("targetRole")?.toLowerCase();
+      const redir = params.get("redirect") || "";
+      if (emailParam) {
+        setEmail(emailParam);
+        setAuthTab("email");
+      }
+      if (redir) setRedirectUrlParam(redir);
+      if (targetRole === "customer" || targetRole === "worker") {
+        setTargetRoleParam(targetRole);
+        setSelectedRole(targetRole);
+      }
+    } catch {
+      // Ignore query parse issues
     }
-  }, [user, loading]);
+  }, []);
+
+  useEffect(() => {
+    if (authContextError) {
+      setToastMessage(authContextError);
+      setToastType("error");
+      setShowToast(true);
+    }
+  }, [authContextError]);
+
+  const completeAuthenticatedRouting = useCallback(
+    async (
+      signedInUser: {
+        uid: string;
+        displayName?: string | null;
+        email?: string | null;
+        phoneNumber?: string | null;
+      },
+      explicitMode?: AppRoleMode | null
+    ) => {
+      const desiredMode = explicitMode || targetRoleParam;
+      if (desiredMode) {
+        await unlockRoleForUser(signedInUser.uid, desiredMode, {
+          name: signedInUser.displayName || "",
+          email: signedInUser.email || "",
+          phone: signedInUser.phoneNumber || "",
+          category: desiredMode === "worker" ? "electrician" : undefined,
+        });
+        try {
+          localStorage.setItem(`kaamigo_active_mode_${signedInUser.uid}`, desiredMode);
+        } catch {
+          // Ignore storage errors
+        }
+        window.location.href = getPostLoginRedirect(desiredMode, desiredMode);
+        return;
+      }
+
+      const access = await resolveUserAccessState(signedInUser.uid);
+      if (!access.rawRole && access.roles.length === 0) {
+        window.location.href = "/role-select";
+        return;
+      }
+
+      let storedMode: AppRoleMode | null = null;
+      try {
+        const raw = localStorage.getItem(`kaamigo_active_mode_${signedInUser.uid}`);
+        if (raw === "worker" || raw === "customer") storedMode = raw;
+      } catch {
+        // Ignore
+      }
+
+      const finalMode =
+        storedMode && access.roles.includes(storedMode) ? storedMode : access.activeMode;
+
+      window.location.href = getPostLoginRedirect(access.rawRole, finalMode);
+    },
+    [targetRoleParam, getPostLoginRedirect]
+  );
+
+  useEffect(() => {
+    if (!loading && user && !isSubmitted) {
+      completeAuthenticatedRouting(user);
+    }
+  }, [user, loading, isSubmitted, completeAuthenticatedRouting]);
 
   const validate = useCallback(() => {
     const newErrors: Record<string, string> = {};
@@ -74,81 +181,60 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    const { user, error } = await loginUser(email, password);
+    const { user: signedInUser, error } = await loginUser(email, password);
 
     if (error) {
       setIsLoading(false);
       setToastMessage(error.message);
       setToastType("error");
       setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
+      setTimeout(() => setShowToast(false), 5000);
     } else {
       setIsLoading(false);
       setIsSubmitted(true);
 
       setTimeout(async () => {
-        const role = await getUserRole(user.uid);
-        if (role === "worker") {
-          window.location.href = "/worker-dashboard";
-        } else if (role === "admin") {
-          window.location.href = "/admin";
-        } else {
-          window.location.href = role === "customer" ? "/customer-dashboard" : "/role-select";
-        }
-      }, 1500);
+        await completeAuthenticatedRouting(signedInUser, targetRoleParam || selectedRole);
+      }, 1000);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !isLoading) {
+    if (e.key === "Enter" && authTab === "email" && !isLoading) {
       handleSubmit(e);
     }
   };
 
-  const handleSocialLogin = async (provider: string) => {
-    if (provider !== "Google") return;
-    if (!auth || !googleProvider) {
-      setToastMessage("Authentication service is not available. Please check your Firebase configuration.");
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    const res = await signInWithGoogleSmart(
+      selectedRole,
+      redirectUrlParam || (selectedRole === "worker" ? "/worker-dashboard" : "/")
+    );
+    if (res.redirected) {
+      setToastMessage("Redirecting to Google Sign-In...");
+      setToastType("success");
+      setShowToast(true);
+      return;
+    }
+    if (res.error || !res.user) {
+      setIsLoading(false);
+      setToastMessage(res.error?.message || "Google Sign-In failed.");
       setToastType("error");
       setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+      setTimeout(() => setShowToast(false), 6000);
       return;
     }
 
-    setIsLoading(true);
-
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      const role = await getUserRole(user.uid);
-
-      if (!role) {
-        window.location.href = "/role-select";
-        return;
-      }
-
-      setIsSubmitted(true);
-      setTimeout(() => {
-        if (role === "worker") {
-          window.location.href = "/worker-dashboard";
-        } else if (role === "admin") {
-          window.location.href = "/admin";
-        } else {
-          window.location.href = "/customer-dashboard";
-        }
-      }, 1500);
-    } catch (error: unknown) {
-      setIsLoading(false);
-      const err = error as { code?: string; message?: string };
-      setToastMessage(getFriendlyAuthError({ code: err.code ?? "", message: err.message ?? "" }));
-      setToastType("error");
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
-    }
+    setIsLoading(false);
+    setIsSubmitted(true);
+    setTimeout(async () => {
+      await completeAuthenticatedRouting(res.user!, res.activeMode || selectedRole);
+    }, 900);
   };
 
   return (
-    <main className="min-h-screen bg-surface">
+    <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <div className="min-h-screen flex flex-col lg:flex-row">
         {/* Left Side - Illustration */}
         <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden">
@@ -167,24 +253,24 @@ export default function LoginPage() {
               </h1>
 
               <p className="text-lg text-slate-300 max-w-md mb-8 leading-relaxed">
-                Hire trusted professionals or manage your services with Kaamigo.
+                Use one mobile number or Gmail to hire trusted professionals or manage your Partner jobs.
               </p>
 
               <div className="space-y-4">
                 {[
                   {
                     icon: <ShieldCheck className="w-5 h-5 text-emerald-400" />,
-                    text: "Verified Workers",
+                    text: "Single Mobile & Gmail Dual-Role Access",
                     color: "bg-emerald-950/80 border border-emerald-500/20",
                   },
                   {
                     icon: <Zap className="w-5 h-5 text-amber-400" />,
-                    text: "Fast Hiring",
+                    text: "Instant OTP & Zero-Commission Hiring",
                     color: "bg-amber-950/80 border border-amber-500/20",
                   },
                   {
                     icon: <Clock className="w-5 h-5 text-primary" />,
-                    text: "Secure Platform",
+                    text: "Switch Customer ↔ Worker Modes Anytime",
                     color: "bg-primary-950/80 border border-primary-500/20",
                   },
                 ].map((item, i) => (
@@ -212,7 +298,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side - Login Card */}
-        <div className="flex-1 flex items-center justify-center px-4 sm:px-8 py-12 lg:py-0">
+        <div className="flex-1 flex items-center justify-center px-4 sm:px-8 py-10 lg:py-0">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -224,9 +310,9 @@ export default function LoginPage() {
               <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mx-auto mb-3 shadow-xs">
                 <ShieldCheck className="w-6 h-6 text-white" />
               </div>
-              <h1 className="text-2xl font-bold font-heading text-text">Welcome Back</h1>
-              <p className="text-text-secondary text-sm mt-1.5">
-                Sign in to your Kaamigo account
+              <h1 className="text-2xl font-bold font-heading text-[#0F172A]">Welcome Back</h1>
+              <p className="text-slate-600 text-sm mt-1">
+                Sign in with Mobile OTP, Google, or Email
               </p>
             </div>
 
@@ -234,225 +320,278 @@ export default function LoginPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.2 }}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-6 sm:p-8"
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8"
             >
-              <h2 className="text-2xl font-bold font-heading text-text mb-1">
+              <h2 className="text-2xl font-bold font-heading text-[#0F172A] mb-1">
                 Sign In
               </h2>
-              <p className="text-text-secondary text-sm mb-6">
-                Enter your credentials to access your account
+              <p className="text-slate-600 text-sm mb-5">
+                Choose how you want to continue on Kaamigo
               </p>
 
-              <form
-                onSubmit={handleSubmit}
-                className="space-y-5"
-                noValidate
-                autoComplete="on"
-              >
-                {/* Email */}
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-medium text-text mb-2"
-                  >
-                    Email Address
-                  </label>
-                  <div className="relative group">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
-                    <input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      onBlur={() => {}}
-                      placeholder="you@example.com"
-                      className={cn(
-                        "w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm",
-                        formErrors.email
-                          ? "border-danger focus:ring-danger/40 focus:border-danger"
-                          : "border-slate-200 dark:border-slate-700 focus:border-primary"
-                      )}
-                      autoComplete="email"
-                      aria-invalid={!!formErrors.email}
-                      aria-describedby={formErrors.email ? "email-error" : undefined}
-                    />
-                  </div>
-                  <AnimatePresence>
-                    {formErrors.email && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        id="email-error"
-                        className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden"
-                        role="alert"
-                      >
-                        <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                        {formErrors.email}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Password */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label
-                      htmlFor="password"
-                      className="block text-sm font-medium text-text"
-                    >
-                      Password
-                    </label>
-                    <Link
-                      href="/forgot-password"
-                      className="text-xs text-primary hover:underline font-medium transition-colors duration-200 focus:outline-none focus:underline focus:ring-2 focus:ring-primary/40 rounded"
-                    >
-                      Forgot Password?
-                    </Link>
-                  </div>
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted transition-colors duration-200 group-focus-within:text-primary" />
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      onBlur={() => {}}
-                      placeholder="••••••••"
-                      className={cn(
-                        "w-full pl-11 pr-12 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border transition-all duration-200 text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm",
-                        formErrors.password
-                          ? "border-danger focus:ring-danger/40 focus:border-danger"
-                          : "border-slate-200 dark:border-slate-700 focus:border-primary"
-                      )}
-                      autoComplete="current-password"
-                      aria-invalid={!!formErrors.password}
-                      aria-describedby={formErrors.password ? "password-error" : undefined}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40 rounded p-1"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      <motion.div
-                        initial={false}
-                        animate={{ rotate: showPassword ? 180 : 0, scale: showPassword ? 0.9 : 1 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="w-5 h-5" />
-                        ) : (
-                          <Eye className="w-5 h-5" />
-                        )}
-                      </motion.div>
-                    </button>
-                  </div>
-                  <AnimatePresence>
-                    {formErrors.password && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        id="password-error"
-                        className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden"
-                        role="alert"
-                      >
-                        <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                        {formErrors.password}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Remember Me */}
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2.5 cursor-pointer group">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40 transition-colors duration-200"
-                    />
-                    <span className="text-sm text-text-secondary group-hover:text-text transition-colors duration-200">
-                      Remember Me
-                    </span>
-                  </label>
-                </div>
-
-                {/* Submit */}
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="w-full relative overflow-hidden"
-                  rightIcon={isLoading ? undefined : <ArrowRight className="w-4 h-4" />}
-                  disabled={!isValid || isLoading}
-                  isLoading={isLoading}
-                >
-                  {isLoading ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Signing In...
-                    </span>
-                  ) : (
-                    "Login"
+              {/* Top Role Intent Toggle */}
+              <div className="grid grid-cols-2 gap-2.5 mb-5" role="group" aria-label="Choose Role Mode">
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole("customer")}
+                  className={cn(
+                    "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer",
+                    selectedRole === "customer"
+                      ? "bg-orange-50 border-orange-500 text-orange-700 shadow-2xs"
+                      : "bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-slate-300"
                   )}
-                </Button>
-              </form>
-
-              {/* OR Divider */}
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200 dark:border-slate-700" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="px-4 bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm text-text-muted text-xs font-medium rounded-full border border-slate-200 dark:border-slate-700">
-                    OR
-                  </span>
-                </div>
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Continue as Customer</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole("worker")}
+                  className={cn(
+                    "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer",
+                    selectedRole === "worker"
+                      ? "bg-orange-50 border-orange-500 text-orange-700 shadow-2xs"
+                      : "bg-[#F8FAFC] border-slate-200 text-slate-600 hover:border-slate-300"
+                  )}
+                >
+                  <Briefcase className="w-4 h-4" />
+                  <span>Worker (Partner)</span>
+                </button>
               </div>
 
-              {/* Social Login Buttons */}
-              <div className="space-y-3">
-                <Button
-                  variant="outline"
-                  className="w-full hover:border-primary/30 hover:bg-primary/5 transition-all duration-200"
-                  leftIcon={<span className="text-lg">G</span>}
-                  onClick={() => handleSocialLogin("Google")}
-                  disabled={isLoading}
+              {/* Auth Method Tabs */}
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 mb-5">
+                <button
+                  type="button"
+                  onClick={() => setAuthTab("mobile")}
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    authTab === "mobile"
+                      ? "bg-white text-orange-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
                 >
-                  Continue with Google
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full hover:border-primary/30 hover:bg-primary/5 transition-all duration-200"
-                  leftIcon={<span className="text-lg">📱</span>}
-                  onClick={() => handleSocialLogin("Phone")}
-                  disabled={isLoading}
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Mobile OTP</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthTab("email")}
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    authTab === "email"
+                      ? "bg-white text-orange-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
                 >
-                  Continue with Phone
-                </Button>
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Email &amp; Password</span>
+                </button>
               </div>
+
+              {authTab === "mobile" ? (
+                <MobileOtpAuthBox
+                  selectedRole={selectedRole}
+                  redirectAfterCustomer={redirectUrlParam || "/"}
+                  onSuccessRedirect={(mode) => {
+                    setIsSubmitted(true);
+                    setTimeout(() => {
+                      window.location.href =
+                        mode === "worker"
+                          ? "/worker-dashboard"
+                          : redirectUrlParam && redirectUrlParam.startsWith("/")
+                            ? redirectUrlParam
+                            : "/";
+                    }, 900);
+                  }}
+                />
+              ) : (
+                <>
+                  <form
+                    onSubmit={handleSubmit}
+                    className="space-y-4"
+                    noValidate
+                    autoComplete="on"
+                  >
+                    {/* Email */}
+                    <div>
+                      <label
+                        htmlFor="email"
+                        className="block text-sm font-medium text-[#0F172A] mb-1.5"
+                      >
+                        Email Address
+                      </label>
+                      <div className="relative group">
+                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 transition-colors duration-200 group-focus-within:text-primary" />
+                        <input
+                          id="email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          className={cn(
+                            "w-full pl-11 pr-4 py-3 bg-[#F8FAFC] rounded-xl border transition-all duration-200 text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm",
+                            formErrors.email
+                              ? "border-danger focus:ring-danger/30 focus:border-danger"
+                              : "border-slate-200 focus:border-primary"
+                          )}
+                          autoComplete="email"
+                          aria-invalid={!!formErrors.email}
+                          aria-describedby={formErrors.email ? "email-error" : undefined}
+                        />
+                      </div>
+                      <AnimatePresence>
+                        {formErrors.email && (
+                          <motion.p
+                            initial={{ opacity: 0, y: -4, height: 0 }}
+                            animate={{ opacity: 1, y: 0, height: "auto" }}
+                            exit={{ opacity: 0, y: -4, height: 0 }}
+                            id="email-error"
+                            className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden"
+                            role="alert"
+                          >
+                            <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                            {formErrors.email}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Password */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label
+                          htmlFor="password"
+                          className="block text-sm font-medium text-[#0F172A]"
+                        >
+                          Password
+                        </label>
+                        <Link
+                          href="/forgot-password"
+                          className="text-xs text-primary hover:underline font-medium"
+                        >
+                          Forgot Password?
+                        </Link>
+                      </div>
+                      <div className="relative group">
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 transition-colors duration-200 group-focus-within:text-primary" />
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className={cn(
+                            "w-full pl-11 pr-12 py-3 bg-[#F8FAFC] rounded-xl border transition-all duration-200 text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm",
+                            formErrors.password
+                              ? "border-danger focus:ring-danger/30 focus:border-danger"
+                              : "border-slate-200 focus:border-primary"
+                          )}
+                          autoComplete="current-password"
+                          aria-invalid={!!formErrors.password}
+                          aria-describedby={formErrors.password ? "password-error" : undefined}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      <AnimatePresence>
+                        {formErrors.password && (
+                          <motion.p
+                            initial={{ opacity: 0, y: -4, height: 0 }}
+                            animate={{ opacity: 1, y: 0, height: "auto" }}
+                            exit={{ opacity: 0, y: -4, height: 0 }}
+                            id="password-error"
+                            className="text-danger text-xs mt-1.5 flex items-center gap-1 overflow-hidden"
+                            role="alert"
+                          >
+                            <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                            {formErrors.password}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Remember Me */}
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40"
+                        />
+                        <span className="text-sm text-slate-600">Remember Me</span>
+                      </label>
+                    </div>
+
+                    {/* Submit */}
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold"
+                      rightIcon={isLoading ? undefined : <ArrowRight className="w-4 h-4" />}
+                      disabled={!isValid || isLoading}
+                      isLoading={isLoading}
+                    >
+                      {isLoading ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Signing In...
+                        </span>
+                      ) : (
+                        "Login with Email"
+                      )}
+                    </Button>
+                  </form>
+
+                  {/* OR Divider */}
+                  <div className="relative my-5">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-slate-200" />
+                    </div>
+                    <div className="relative flex justify-center">
+                      <span className="px-3 bg-white text-slate-400 text-xs font-medium">
+                        OR
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full border-slate-300 hover:border-orange-400 text-[#0F172A] font-semibold"
+                    leftIcon={<span className="text-base font-bold">G</span>}
+                    onClick={handleGoogleLogin}
+                    disabled={isLoading}
+                  >
+                    Continue with Google ({selectedRole === "worker" ? "Worker" : "Customer"})
+                  </Button>
+                </>
+              )}
 
               {/* Bottom Links */}
               <div className="mt-6 text-center space-y-2">
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm text-slate-600">
                   Don&apos;t have an account?{" "}
                   <Link
                     href="/register"
-                    className="text-primary font-semibold hover:underline underline-offset-2 transition-colors duration-200"
+                    className="text-primary font-semibold hover:underline underline-offset-2"
                   >
                     Create Account
                   </Link>
                 </p>
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-primary transition-colors duration-200 group"
+                  className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-primary transition-colors group"
                 >
-                  <span className="group-hover:-translate-x-0.5 transition-transform duration-200 inline-flex">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
                   Continue as Guest
                 </Link>
               </div>
@@ -463,15 +602,15 @@ export default function LoginPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="mt-6 flex items-center justify-center gap-4 text-text-muted"
+              className="mt-6 flex items-center justify-center gap-4 text-slate-500"
             >
               <div className="flex items-center gap-1.5 text-xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-success" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Secure Login</span>
               </div>
               <div className="w-1 h-1 rounded-full bg-slate-300" />
               <div className="flex items-center gap-1.5 text-xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-success" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Verified Platform</span>
               </div>
             </motion.div>
@@ -487,21 +626,21 @@ export default function LoginPage() {
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 20, x: "-50%" }}
             transition={{ duration: 0.3 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl shadow-black/20 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl border border-slate-200 bg-white text-sm max-w-md"
             role="alert"
           >
             {toastType === "error" ? (
-              <AlertCircle className="w-5 h-5 text-danger flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
             )}
-            <span className="text-text-secondary">{toastMessage}</span>
+            <span className="text-slate-700">{toastMessage}</span>
             <button
               onClick={() => setShowToast(false)}
-              className="ml-2 text-text-muted hover:text-text transition-colors"
+              className="ml-2 text-slate-400 hover:text-slate-700"
               aria-label="Close notification"
             >
-              <ArrowLeft className="w-3.5 h-3.5 rotate-45" />
+              ✕
             </button>
           </motion.div>
         )}
@@ -514,55 +653,36 @@ export default function LoginPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center"
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.2 }}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 p-8 shadow-xl text-center max-w-sm mx-4"
+              className="bg-white rounded-2xl border border-slate-200 p-8 shadow-xl text-center max-w-sm mx-4"
             >
-              <div className="w-14 h-14 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 className="w-7 h-7 text-success" />
+              <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600" />
               </div>
-              <h3 className="text-xl font-bold font-heading text-text mb-2">
+              <h3 className="text-xl font-bold font-heading text-[#0F172A] mb-2">
                 Login Successful
               </h3>
-              <p className="text-text-secondary text-sm mb-4">
+              <p className="text-slate-600 text-sm mb-4">
                 Welcome back to Kaamigo!
               </p>
-              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
                 <motion.div
-                  className="h-full bg-primary rounded-full"
+                  className="h-full bg-orange-500 rounded-full"
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
-                  transition={{ duration: 1.5, ease: "easeInOut" }}
+                  transition={{ duration: 1.2, ease: "easeInOut" }}
                 />
               </div>
-              <p className="text-xs text-text-muted mt-3">Redirecting...</p>
+              <p className="text-xs text-slate-500 mt-3">Redirecting...</p>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Global Focus Styles */}
-      <style>{`
-        *:focus-visible {
-          outline: 2px solid rgba(249, 115, 22, 0.5);
-          outline-offset: 2px;
-          border-radius: 4px;
-        }
-        input:focus-visible {
-          outline: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
     </main>
   );
 }

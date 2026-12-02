@@ -21,13 +21,17 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
-import { updateUserProfile, getUserRole } from "@/services/authService";
+import {
+  updateUserProfile,
+  unlockRoleForUser,
+  resolveUserAccessState,
+} from "@/services/authService";
 import { UserRole } from "@/types/firestore";
 
 type Role = "customer" | "worker" | null;
 
 export default function RoleSelectPage() {
-  const { user, loading, role, refreshRole } = useAuth();
+  const { user, loading, role, roles, activeMode, refreshRole } = useAuth();
   const [selectedRole, setSelectedRole] = useState<Role>(null);
   const [isVerifyingRole, setIsVerifyingRole] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -44,28 +48,37 @@ export default function RoleSelectPage() {
         return;
       }
 
-      if (role) {
+      const params =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const addRoleParam = params?.get("addRole")?.toLowerCase();
+      if (addRoleParam === "customer" || addRoleParam === "worker") {
+        setSelectedRole(addRoleParam);
+        if (isMounted) setIsVerifyingRole(false);
+        return;
+      }
+
+      if (role || roles.length > 0) {
         const destination =
-          role === "worker"
-            ? "/worker-dashboard"
-            : role === "admin"
-              ? "/admin"
+          role === "admin"
+            ? "/admin"
+            : activeMode === "worker"
+              ? "/worker-dashboard"
               : "/customer-dashboard";
         window.location.href = destination;
         return;
       }
 
       try {
-        const fetchedRole = await getUserRole(user.uid);
+        const access = await resolveUserAccessState(user.uid);
         if (!isMounted) return;
 
-        if (fetchedRole) {
+        if (access.rawRole || access.roles.length > 0) {
           await refreshRole();
           const destination =
-            fetchedRole === "worker"
-              ? "/worker-dashboard"
-              : fetchedRole === "admin"
-                ? "/admin"
+            access.rawRole === "admin"
+              ? "/admin"
+              : access.activeMode === "worker"
+                ? "/worker-dashboard"
                 : "/customer-dashboard";
           window.location.href = destination;
           return;
@@ -84,30 +97,43 @@ export default function RoleSelectPage() {
     return () => {
       isMounted = false;
     };
-  }, [user, loading, role, refreshRole]);
+  }, [user, loading, role, roles.length, activeMode, refreshRole]);
 
   const handleContinue = useCallback(async () => {
     if (!selectedRole || !user) return;
     setIsLoading(true);
     setError(null);
 
-    const targetRole: UserRole = selectedRole;
-    const { error: saveError } = await updateUserProfile(user.uid, { role: targetRole });
+    const targetRole: "customer" | "worker" = selectedRole;
+    const { error: saveError } = await unlockRoleForUser(user.uid, targetRole, {
+      name: user.displayName || "",
+      email: user.email || "",
+      phone: user.phoneNumber || "",
+    });
 
     if (saveError) {
-      console.error("[RoleSelect] Failed to save role:", saveError);
-      setError(saveError.message || "Could not save your role. Please try again.");
-      setIsLoading(false);
-      return;
+      const fallbackRes = await updateUserProfile(user.uid, { role: targetRole as UserRole });
+      if (fallbackRes.error) {
+        console.error("[RoleSelect] Failed to save role:", fallbackRes.error);
+        setError(fallbackRes.error.message || "Could not save your role. Please try again.");
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    try {
+      localStorage.setItem(`kaamigo_active_mode_${user.uid}`, targetRole);
+    } catch {
+      // Ignore storage failures
     }
 
     await refreshRole();
 
-    const destination = targetRole === "customer" ? "/customer-dashboard" : "/become-worker";
+    const destination = targetRole === "customer" ? "/customer-dashboard" : "/worker-dashboard";
     window.location.href = destination;
   }, [selectedRole, user, refreshRole]);
 
-  if (loading || isVerifyingRole || (user && role)) {
+  if (loading || isVerifyingRole) {
     return (
       <main className="min-h-screen bg-surface flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-4 text-center">

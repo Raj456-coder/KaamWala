@@ -1,7 +1,7 @@
 "use client";
 
 import { TransactionWithId } from "@/types/monetization";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatDateSafe } from "@/lib/utils";
 import Badge from "@/components/ui/Badge";
 
 interface TransactionTableProps {
@@ -72,7 +72,7 @@ export default function TransactionTable({ transactions, loading = false }: Tran
                 </Badge>
               </td>
               <td className="py-3 px-4 text-sm text-text-secondary">
-                {new Date(tx.createdAt).toLocaleDateString("en-IN")}
+                {formatDateSafe(tx.createdAt, { day: "numeric", month: "short", year: "numeric" })}
               </td>
             </tr>
           ))}

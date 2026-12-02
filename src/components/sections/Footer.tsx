@@ -9,6 +9,7 @@ import {
   Globe,
   ArrowUp,
 } from "lucide-react";
+import InstallAppBanner from "@/components/pwa/InstallAppBanner";
 
 const footerLinks = {
   Company: [
@@ -24,6 +25,7 @@ const footerLinks = {
     { label: "All Categories", href: "/categories" },
   ],
   Support: [
+    { label: "Get Kaamigo App", href: "/download" },
     { label: "Help Center & FAQ", href: "/faq" },
     { label: "Become a Worker", href: "/become-worker" },
     { label: "Membership Plans", href: "/membership" },
@@ -31,6 +33,8 @@ const footerLinks = {
   Legal: [
     { label: "Terms of Service", href: "/terms" },
     { label: "Privacy Policy", href: "/privacy" },
+    { label: "Refund Policy", href: "/refund-policy" },
+    { label: "Service Delivery Policy", href: "/service-delivery" },
   ],
 };
 
@@ -50,6 +54,7 @@ export default function Footer() {
   return (
     <footer className="bg-slate-900 text-slate-300 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <InstallAppBanner variant="dark" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-12 mb-12">
           <div className="lg:col-span-2">
             <Link href="/" className="flex items-center gap-3 mb-6 group inline-flex">
@@ -118,12 +123,18 @@ export default function Footer() {
           <p className="text-sm text-slate-500">
             &copy; {new Date().getFullYear()} Kaamigo. All rights reserved.
           </p>
-          <div className="flex items-center gap-6 text-sm text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-slate-400">
             <Link href="/terms" className="hover:text-primary transition-colors" id="footer-terms-bottom-link">
               Terms of Service
             </Link>
             <Link href="/privacy" className="hover:text-primary transition-colors" id="footer-privacy-bottom-link">
               Privacy Policy
+            </Link>
+            <Link href="/refund-policy" className="hover:text-primary transition-colors" id="footer-refund-bottom-link">
+              Refund Policy
+            </Link>
+            <Link href="/service-delivery" className="hover:text-primary transition-colors" id="footer-delivery-bottom-link">
+              Service Delivery
             </Link>
           </div>
           <div className="flex items-center gap-4">

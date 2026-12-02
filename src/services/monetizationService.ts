@@ -35,7 +35,7 @@ import {
   SupportRequestWithId,
   SupportRequestStatus,
 } from "@/types/monetization";
-import { sanitizeForFirestore } from "@/lib/utils";
+import { sanitizeForFirestore, toJsDate } from "@/lib/utils";
 import { createNotification } from "./notificationService";
 import {
   WORKER_SUBSCRIPTION_PLANS,
@@ -551,7 +551,12 @@ export async function getTransactionsByUserId(
     const snapshot = await getDocs(q);
     const transactions = snapshot.docs.map((doc) => {
       const data = doc.data() as Omit<TransactionDoc, "id">;
-      return { id: doc.id, ...data };
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: toJsDate(data.createdAt) || new Date(0),
+        updatedAt: toJsDate(data.updatedAt) || new Date(0),
+      };
     });
     return { transactions, error: null };
   } catch (error: unknown) {
@@ -569,7 +574,12 @@ export async function getRevenueStats(): Promise<{ stats: RevenueStats | null; e
     const snapshot = await getDocs(collection(db, "transactions"));
     const transactions = snapshot.docs.map((doc) => {
       const data = doc.data() as Omit<TransactionDoc, "id">;
-      return { id: doc.id, ...data };
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: toJsDate(data.createdAt) || new Date(0),
+        updatedAt: toJsDate(data.updatedAt) || new Date(0),
+      };
     });
 
     const successful = transactions.filter((t) => t.status === "success");
@@ -590,7 +600,8 @@ export async function getRevenueStats(): Promise<{ stats: RevenueStats | null; e
 
     const monthlyMap = new Map<string, { revenue: number; count: number }>();
     successful.forEach((t) => {
-      const date = new Date(t.createdAt);
+      const date = toJsDate(t.createdAt);
+      if (!date) return;
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       const current = monthlyMap.get(key) || { revenue: 0, count: 0 };
       monthlyMap.set(key, {

@@ -13,25 +13,33 @@ import {
   Calendar,
   Clock,
   MapPin,
-  DollarSign,
   User,
   KeyRound,
   ShieldCheck,
+  ShieldAlert,
   Timer,
   Wallet,
   CheckCircle2,
   AlertTriangle,
   Banknote,
   Navigation,
+  Phone,
+  IndianRupee,
+  BadgeCheck,
+  Radio,
 } from "lucide-react";
 import {
-  getBookingById,
+  subscribeToBookingById,
   updateBookingStatus,
   verifyBookingOtp,
+  verifyDoorstepOtp,
+  completeBooking,
   cancelBookingWithRefund,
 } from "@/services/bookingService";
 import { BookingDoc } from "@/types/firestore";
 import StatusTimeline from "@/components/booking/StatusTimeline";
+import SearchingWorkersRadar from "@/components/booking/SearchingWorkersRadar";
+import BookingStatusBadge from "@/components/booking/BookingStatusBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
@@ -46,50 +54,69 @@ export default function BookingDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // OTP Verification state (for worker)
+  // OTP Verification state
   const [otpInput, setOtpInput] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSuccess, setOtpSuccess] = useState<string | null>(null);
 
-  // Countdown timer state (for customer)
+  // Countdown timer state (for legacy ₹10 cancellation flow)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [refundMessage, setRefundMessage] = useState<string | null>(null);
 
+  // Real-Time Firestore `onSnapshot` Subscription on `bookings/{id}`
   useEffect(() => {
     if (!id) {
       notFound();
       return;
     }
 
-    const fetchBooking = async () => {
-      const { booking: fetchedBooking, error } = await getBookingById(id);
-      if (error || !fetchedBooking) {
-        setError(error || "Booking not found.");
-      } else {
-        setBooking(fetchedBooking);
+    const unsubscribe = subscribeToBookingById(
+      id,
+      (liveBooking) => {
+        if (!liveBooking) {
+          setError("Booking not found.");
+          setBooking(null);
+        } else {
+          setBooking(liveBooking);
+          setError(null);
+        }
+        setLoading(false);
+      },
+      (err) => {
+        setError(err.message || "Failed to connect to live booking updates.");
+        setLoading(false);
       }
-      setLoading(false);
-    };
+    );
 
-    fetchBooking();
+    return () => unsubscribe();
   }, [id]);
 
   // Parse createdAt into milliseconds safely
   const getCreatedAtMs = (val: unknown): number => {
     if (!val) return Date.now();
-    if (typeof val === "object" && val !== null && "toDate" in val && typeof (val as { toDate: () => Date }).toDate === "function") {
+    if (
+      typeof val === "object" &&
+      val !== null &&
+      "toDate" in val &&
+      typeof (val as { toDate: () => Date }).toDate === "function"
+    ) {
       return (val as { toDate: () => Date }).toDate().getTime();
     }
     if (val instanceof Date) return val.getTime();
     if (typeof val === "number") return val;
-    if (typeof val === "object" && val !== null && "seconds" in val && typeof (val as { seconds: number }).seconds === "number") {
+    if (
+      typeof val === "object" &&
+      val !== null &&
+      "seconds" in val &&
+      typeof (val as { seconds: number }).seconds === "number"
+    ) {
       return (val as { seconds: number }).seconds * 1000;
     }
     const parsed = new Date(val as string).getTime();
     return isNaN(parsed) ? Date.now() : parsed;
   };
 
-  // 10-Minute cancellation countdown timer
+  // 10-Minute cancellation countdown timer (for legacy pre-paid platform fee bookings)
   useEffect(() => {
     if (!booking?.createdAt) return;
 
@@ -97,7 +124,7 @@ export default function BookingDetailPage() {
 
     const updateTimer = () => {
       const elapsedSec = Math.floor((Date.now() - createdMs) / 1000);
-      const left = Math.max(0, 600 - elapsedSec); // 10 mins = 600 seconds
+      const left = Math.max(0, 600 - elapsedSec);
       setRemainingSeconds(left);
     };
 
@@ -119,13 +146,39 @@ export default function BookingDetailPage() {
     const { error: updateError } = await updateBookingStatus(booking.id, status);
     if (updateError) {
       setError(updateError);
-    } else {
-      setBooking((prev) => (prev ? { ...prev, status, updatedAt: new Date() } : prev));
     }
     setActionLoading(false);
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
+  // Customer Doorstep Verification handler (New Broadcast OTP flow)
+  const handleCustomerVerifyWorkerOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!booking || actionLoading) return;
+    const cleanOtp = otpInput.trim();
+    if (cleanOtp.length !== 4) {
+      setOtpError("Please enter the complete 4-digit Kaamigo OTP shared by the worker.");
+      return;
+    }
+
+    setActionLoading(true);
+    setOtpError(null);
+    setOtpSuccess(null);
+
+    const res = await verifyDoorstepOtp(booking.id, cleanOtp);
+    if (!res.valid) {
+      setOtpError(
+        res.error ||
+          "Wrong OTP! Worker verify nahi hua. Fake worker ho sakta hai — kripya entry na dein."
+      );
+    } else {
+      setOtpSuccess("Worker Verified! Genuine Kaamigo Partner — Safe to Allow Entry.");
+      setOtpInput("");
+    }
+    setActionLoading(false);
+  };
+
+  // Legacy Worker Verification handler (for older direct bookings using `startOtp`)
+  const handleLegacyWorkerVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!booking || !user || actionLoading) return;
     if (!otpInput || otpInput.trim().length !== 4) {
@@ -142,7 +195,16 @@ export default function BookingDetailPage() {
       setOtpError(res.error);
     } else {
       setOtpSuccess("OTP verified! Service is now in progress.");
-      setBooking((prev) => (prev ? { ...prev, status: "in-progress", updatedAt: new Date() } : prev));
+    }
+    setActionLoading(false);
+  };
+
+  const handleWorkerComplete = async () => {
+    if (!booking || actionLoading) return;
+    setActionLoading(true);
+    const res = await completeBooking(booking.id);
+    if (!res.success && res.error) {
+      setError(res.error);
     }
     setActionLoading(false);
   };
@@ -150,44 +212,40 @@ export default function BookingDetailPage() {
   const handleCancelBooking = async () => {
     if (!booking || !user || actionLoading) return;
 
-    const confirmMsg =
-      remainingSeconds && remainingSeconds > 0
+    const isPaidLegacy = Boolean(booking.platformFee && booking.platformFee > 0);
+    const confirmMsg = isPaidLegacy
+      ? remainingSeconds && remainingSeconds > 0
         ? "Cancel this booking now to receive a ₹5 refund directly into your Kaamigo Wallet?"
-        : "The 10-minute refund window has expired. Cancelling now will not include a platform fee refund. Proceed?";
+        : "The 10-minute refund window has expired. Cancelling now will not include a platform fee refund. Proceed?"
+      : "Cancel this service request?";
 
     if (!window.confirm(confirmMsg)) return;
 
     setActionLoading(true);
     setError(null);
 
-    const res = await cancelBookingWithRefund(booking.id, user.uid);
-    if (res.error) {
-      setError(res.error);
+    if (isPaidLegacy) {
+      const res = await cancelBookingWithRefund(booking.id, user.uid);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setRefundMessage(res.message);
+      }
     } else {
-      setRefundMessage(res.message);
-      setBooking((prev) =>
-        prev
-          ? {
-            ...prev,
-            status: "cancelled",
-            cancellationRefund: res.refundAmount,
-            refundStatus: res.refundAmount > 0 ? "credited_to_wallet" : "no_refund_after_10min",
-            updatedAt: new Date(),
-          }
-          : prev
-      );
+      const { error: cancelErr } = await updateBookingStatus(booking.id, "cancelled");
+      if (cancelErr) setError(cancelErr);
     }
     setActionLoading(false);
   };
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-surface">
+      <main className="min-h-screen bg-[#F8FAFC]">
         <Navbar />
         <div className="pt-24 pb-12">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="h-8 w-48 bg-slate-200 dark:bg-slate-700 rounded-lg animate-pulse mb-4" />
-            <div className="h-64 bg-slate-200 dark:bg-slate-700 rounded-2xl animate-pulse" />
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+            <div className="h-8 w-48 bg-slate-200 rounded-lg animate-pulse" />
+            <div className="h-72 bg-white border border-slate-200 rounded-2xl animate-pulse" />
           </div>
         </div>
         <Footer />
@@ -197,15 +255,17 @@ export default function BookingDetailPage() {
 
   if (!booking) {
     return (
-      <main className="min-h-screen bg-surface">
+      <main className="min-h-screen bg-[#F8FAFC]">
         <Navbar />
-        <div className="pt-24 pb-12">
+        <div className="pt-28 pb-12">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <AlertCircle className="w-12 h-12 text-text-muted mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-text mb-2">Booking not found</h1>
-            <p className="text-text-secondary mb-6">The booking you are looking for does not exist or has been removed.</p>
-            <Link href="/services">
-              <Button variant="primary">Explore Services</Button>
+            <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+            <h1 className="text-2xl font-bold text-slate-900 mb-2">Booking not found</h1>
+            <p className="text-slate-600 mb-6">
+              The booking you are looking for does not exist or has been removed.
+            </p>
+            <Link href="/categories">
+              <Button variant="primary">Explore Categories</Button>
             </Link>
           </div>
         </div>
@@ -215,27 +275,41 @@ export default function BookingDetailPage() {
   }
 
   const isCustomer = user?.uid === booking.customerId;
-  const isWorker = user?.uid === booking.workerId || (booking.workerId === "broadcast" && !isCustomer);
+  const isAssignedWorker = Boolean(user?.uid && booking.workerId && user.uid === booking.workerId);
+  const isSearching = booking.status === "searching";
+  const isAccepted = booking.status === "accepted" || booking.status === "confirmed";
+  const isInProgress =
+    booking.status === "in_progress" ||
+    booking.status === "in-progress" ||
+    (booking.otpVerified === true && booking.status !== "completed" && booking.status !== "cancelled");
+  const isCompleted = booking.status === "completed";
+  const hasDoorstepWorkerOtpFlow = Boolean(booking.verificationOtp) || booking.status === "searching";
   const canCancel =
-    isCustomer &&
-    (booking.status === "pending" || booking.status === "accepted" || booking.status === "confirmed");
+    (isCustomer || !isAssignedWorker) &&
+    (booking.status === "searching" ||
+      booking.status === "pending" ||
+      booking.status === "accepted" ||
+      booking.status === "confirmed");
+
+  const estimatedAmount = booking.estimatedPrice ?? booking.totalAmount ?? booking.amount ?? 299;
 
   return (
-    <main className="min-h-screen bg-surface">
+    <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <Navbar />
-      <div className="pt-24 pb-12">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6"
-          >
-            <Link href={isCustomer ? "/customer-dashboard" : "/worker-dashboard"}>
+      <div className="pt-24 pb-16">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Top Back Link */}
+          <div className="flex items-center justify-between">
+            <Link href={isAssignedWorker ? "/worker-dashboard" : "/customer-dashboard"}>
               <Button variant="ghost" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
                 Back to Dashboard
               </Button>
             </Link>
-          </motion.div>
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <span>Live Real-Time Sync Active</span>
+            </div>
+          </div>
 
           {/* Refund Notification Alert */}
           <AnimatePresence>
@@ -244,15 +318,18 @@ export default function BookingDetailPage() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className={`mb-6 rounded-2xl p-4 border flex items-start gap-3 ${booking.refundStatus === "credited_to_wallet" || (booking.cancellationRefund && booking.cancellationRefund > 0)
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
-                  : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300"
-                  }`}
+                className={`rounded-2xl p-4 border flex items-start gap-3 ${
+                  booking.refundStatus === "credited_to_wallet" ||
+                  (booking.cancellationRefund && booking.cancellationRefund > 0)
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-amber-50 border-amber-200 text-amber-800"
+                }`}
               >
                 <Wallet className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-sm">
-                    {booking.refundStatus === "credited_to_wallet" || (booking.cancellationRefund && booking.cancellationRefund > 0)
+                    {booking.refundStatus === "credited_to_wallet" ||
+                    (booking.cancellationRefund && booking.cancellationRefund > 0)
                       ? "₹5 Wallet Refund Processed!"
                       : "Booking Cancelled"}
                   </h4>
@@ -260,381 +337,498 @@ export default function BookingDetailPage() {
                     {refundMessage ||
                       (booking.refundStatus === "credited_to_wallet"
                         ? "₹5 has been credited to your Kaamigo Wallet balance."
-                        : "Cancellation occurred after the 10-minute refund window. No platform fee was refunded.")}
+                        : "Cancellation occurred after the 10-minute refund window.")}
                   </p>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Customer 4-Digit OTP Display Card */}
-          {isCustomer && booking.startOtp && booking.status !== "completed" && booking.status !== "cancelled" && (
+          {/* ============================================================== */}
+          {/* STATE 1: STATUS === 'searching' -> LIVE SEARCHING RADAR */}
+          {/* ============================================================== */}
+          {isSearching && (
+            <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <Radio className="w-5 h-5 text-orange-500 animate-pulse" />
+                  <h2 className="font-bold text-slate-900 text-base sm:text-lg">
+                    Broadcasting your {booking.categoryLabel || booking.service || "Service"} request
+                    to verified workers nearby...
+                  </h2>
+                </div>
+                <BookingStatusBadge status={booking.status} />
+              </div>
+
+              <SearchingWorkersRadar
+                bookingId={booking.id}
+                serviceCategory={booking.category || booking.service}
+                serviceName={booking.categoryLabel || booking.service || booking.category || "Service"}
+                coordinates={
+                  booking.coordinates?.latitude && booking.coordinates?.longitude
+                    ? {
+                        latitude: booking.coordinates.latitude,
+                        longitude: booking.coordinates.longitude,
+                      }
+                    : { latitude: 27.4924, longitude: 77.6737 }
+                }
+                address={`${booking.address || ""}${booking.city ? `, ${booking.city}` : ""}`}
+                hideFooterActions={true}
+              />
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* STATE 2: STATUS === 'accepted' -> WORKER ASSIGNED + DOORSTEP OTP CHECK */}
+          {/* ============================================================== */}
+          {isAccepted && !isAssignedWorker && (
+            <div className="space-y-5">
+              {/* Assigned Worker Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white rounded-2xl p-6 border-2 border-emerald-400 shadow-sm"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {booking.workerImage ? (
+                        <img
+                          src={booking.workerImage}
+                          alt={booking.workerName || "Worker"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-7 h-7" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+                          Verified Partner Assigned
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-600 border border-orange-200">
+                          {booking.categoryLabel || booking.service || booking.category}
+                        </span>
+                      </div>
+                      <h2 className="text-xl font-extrabold text-slate-900">
+                        {booking.workerName || "Assigned Professional"}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        ★ {booking.workerRating?.toFixed(1) || "4.9"} Rating • On the way to your
+                        location ({booking.address || "your location"})
+                      </p>
+                    </div>
+                  </div>
+
+                  {booking.workerPhone && (
+                    <a
+                      href={`tel:${booking.workerPhone}`}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors flex-shrink-0"
+                    >
+                      <Phone className="w-4 h-4 text-emerald-400" />
+                      Call Worker ({booking.workerPhone})
+                    </a>
+                  )}
+                </div>
+              </motion.div>
+
+              {/* Doorstep Security Check Card (ONLY when broadcast OTP flow — NEVER reveals OTP here!) */}
+              {hasDoorstepWorkerOtpFlow ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-white rounded-2xl p-6 sm:p-7 border-2 border-orange-400 shadow-sm space-y-5"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 border border-orange-200 flex items-center justify-center flex-shrink-0">
+                      <KeyRound className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">
+                        Doorstep Identity Verification
+                      </span>
+                      <h3 className="text-xl font-extrabold text-slate-900">
+                        🛡️ Verify Worker OTP Before Entry
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                        Apni safety ke liye, jab worker aapke ghar pahuche toh unse{" "}
+                        <strong>4-digit Kaamigo OTP</strong> puchein aur neeche enter karein. Galat
+                        OTP hone par entry na dein.
+                      </p>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleCustomerVerifyWorkerOtp}
+                    className="space-y-4 max-w-md"
+                  >
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={otpInput}
+                        onChange={(e) => {
+                          setOtpError(null);
+                          setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 4));
+                        }}
+                        placeholder="Enter 4-digit OTP"
+                        className="flex-1 text-center text-2xl font-mono tracking-[0.4em] font-black py-3 px-4 rounded-xl border-2 border-slate-200 bg-[#F8FAFC] text-slate-900 focus:bg-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                        required
+                      />
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        isLoading={actionLoading}
+                        disabled={actionLoading || otpInput.length !== 4}
+                        className="bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-md shadow-orange-500/20 whitespace-nowrap"
+                      >
+                        Verify Worker &amp; Start Job
+                      </Button>
+                    </div>
+
+                    {otpError && (
+                      <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-semibold flex items-start gap-2">
+                        <ShieldAlert className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                        <span>{otpError}</span>
+                      </div>
+                    )}
+                  </form>
+                </motion.div>
+              ) : (
+                /* Legacy Direct Booking OTP Display (backwards compatibility) */
+                booking.startOtp && (
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-slate-900">Your 4-Digit Start OTP</h3>
+                      <p className="text-xs text-slate-600">
+                        Share this OTP with your worker when they arrive.
+                      </p>
+                    </div>
+                    <div className="bg-white border-2 border-amber-400 rounded-xl px-5 py-2.5 font-mono text-3xl font-black tracking-[0.25em] text-amber-600">
+                      {booking.startOtp}
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* STATE 3: STATUS === 'in_progress' (OTP VERIFIED) */}
+          {/* ============================================================== */}
+          {isInProgress && (
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border-2 border-amber-500/40 rounded-3xl p-6 sm:p-7 shadow-sm mb-6"
+              className="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-xs uppercase font-extrabold tracking-wider text-amber-700 dark:text-amber-300">
-                      Start Job Code / ओटीपी
-                    </span>
-                    <Badge variant="warning">Share upon arrival</Badge>
-                  </div>
-                  <h2 className="text-lg font-bold text-text">Customer Service OTP</h2>
-                  <p className="text-xs sm:text-sm text-text-secondary mt-1 max-w-md">
-                    Share this 4-digit code with your worker only when they arrive at your location to begin work.
+                  <h2 className="text-lg sm:text-xl font-extrabold text-emerald-950">
+                    ✅ Worker Verified! Genuine Kaamigo Partner — Safe to Allow Entry.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-emerald-800 mt-0.5">
+                    {booking.workerName || "Partner"}&apos;s identity has been verified via Kaamigo
+                    4-digit doorstep OTP. Work is currently in progress.
                   </p>
                 </div>
+              </div>
 
-                <div className="flex flex-col items-center sm:items-end gap-1.5 self-center sm:self-auto">
-                  <div className="bg-white dark:bg-slate-900 border-2 border-amber-500 rounded-2xl px-6 py-3 shadow-md flex items-center gap-3">
-                    <KeyRound className="w-5 h-5 text-amber-500" />
-                    <span className="font-mono text-3xl sm:text-4xl font-extrabold tracking-[0.25em] text-amber-600 dark:text-amber-400">
-                      {booking.startOtp}
-                    </span>
+              {isAssignedWorker && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={handleWorkerComplete}
+                  isLoading={actionLoading}
+                  leftIcon={<CheckCircle2 className="w-4 h-4" />}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex-shrink-0"
+                >
+                  Mark Job Completed
+                </Button>
+              )}
+            </motion.div>
+          )}
+
+          {/* ============================================================== */}
+          {/* STATE 4: STATUS === 'completed' */}
+          {/* ============================================================== */}
+          {isCompleted && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white border-2 border-emerald-400 rounded-2xl p-6 sm:p-7 shadow-sm space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="w-7 h-7" />
                   </div>
-                  <span className="text-[11px] text-text-muted flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Secure handoff verification
+                  <div>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                      🎉 Job Completed
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                      {booking.categoryLabel || booking.service} Completed Successfully
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                      Fulfilled by <strong>{booking.workerName || "Verified Partner"}</strong> • Pay
+                      the worker directly in cash or UPI (0% Kaamigo commission).
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 text-right flex-shrink-0">
+                  <span className="text-[10px] font-bold uppercase text-emerald-700 block">
+                    Service Amount
+                  </span>
+                  <span className="text-2xl font-black text-emerald-700 flex items-center justify-end">
+                    <IndianRupee className="w-4 h-4 -mr-0.5" />
+                    {estimatedAmount}
                   </span>
                 </div>
               </div>
             </motion.div>
           )}
 
-          {/* Customer 10-Minute Cancellation Box */}
-          {canCancel && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${remainingSeconds !== null && remainingSeconds > 0
-                    ? "bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
-                    : "bg-slate-100 dark:bg-slate-700 text-text-muted"
-                    }`}
-                >
-                  <Timer className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-text">10-Minute Cancellation Policy</h3>
-                    {remainingSeconds !== null && remainingSeconds > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                        {formatCountdown(remainingSeconds)} left
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 dark:bg-slate-700 text-text-muted">
-                        Expired
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-text-secondary mt-1">
-                    {remainingSeconds !== null && remainingSeconds > 0
-                      ? "Cancel within this countdown to receive a instant ₹5 refund to your Kaamigo Wallet."
-                      : "Cancellation after 10 minutes will not include a platform fee refund."}
-                  </p>
-                </div>
+          {/* ============================================================== */}
+          {/* WORKER-ONLY VIEW ON /bookings/[id] */}
+          {/* ============================================================== */}
+          {isAssignedWorker && isAccepted && booking.verificationOtp && (
+            <div className="bg-orange-50 border-2 border-orange-300 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">
+                  Your Doorstep Verification OTP
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Share this 4-digit OTP with the customer at their doorstep so they can verify your
+                  identity and start the job.
+                </p>
               </div>
-
-              <Button
-                variant={remainingSeconds !== null && remainingSeconds > 0 ? "danger" : "secondary"}
-                size="sm"
-                onClick={handleCancelBooking}
-                isLoading={actionLoading}
-                disabled={actionLoading}
-                className="whitespace-nowrap"
-              >
-                {remainingSeconds !== null && remainingSeconds > 0
-                  ? "Cancel & Get ₹5 Refund"
-                  : "Cancel Booking"}
-              </Button>
-            </motion.div>
+              <div className="bg-white border-2 border-orange-400 rounded-xl px-6 py-3 font-mono text-3xl font-black tracking-[0.3em] text-orange-600 text-center">
+                {booking.verificationOtp}
+              </div>
+            </div>
           )}
 
-          {/* Main Booking Details Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm mb-6"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          {isAssignedWorker && isAccepted && !booking.verificationOtp && booking.startOtp && (
+            <div className="bg-white rounded-2xl p-6 border-2 border-orange-200 shadow-xs space-y-4">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-orange-500" />
+                <h3 className="text-lg font-bold text-slate-900">Enter Customer OTP to Start</h3>
+              </div>
+              <form onSubmit={handleLegacyWorkerVerifyOtp} className="space-y-3 max-w-sm">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="Customer OTP"
+                  className="w-full text-center text-2xl font-mono tracking-[0.4em] font-bold py-2.5 px-4 rounded-xl border border-slate-300 bg-white text-slate-900"
+                  required
+                />
+                {otpError && (
+                  <p className="text-xs text-red-600 flex items-center gap-1">
+                    <AlertTriangle className="w-4 h-4" />
+                    {otpError}
+                  </p>
+                )}
+                {otpSuccess && (
+                  <p className="text-xs text-emerald-600 flex items-center gap-1">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {otpSuccess}
+                  </p>
+                )}
+                <Button type="submit" variant="primary" isLoading={actionLoading} className="w-full">
+                  Verify &amp; Start Job
+                </Button>
+              </form>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* MAIN BOOKING DETAILS SUMMARY CARD */}
+          {/* ============================================================== */}
+          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold font-heading text-text mb-1">{booking.service}</h1>
-                <p className="text-sm text-text-secondary">
+                <h1 className="text-2xl font-extrabold font-heading text-slate-900 mb-1">
+                  {booking.service || booking.category || "Service Request"}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500 font-mono">
                   Booking #{booking.id.slice(0, 8)}
                   {booking.isBroadcast && (
-                    <span className="ml-2 text-xs px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded-full">
-                      5km Broadcast
+                    <span className="ml-2 font-sans text-xs px-2.5 py-0.5 bg-orange-50 text-orange-600 border border-orange-200 font-semibold rounded-full">
+                      Live Broadcast
                     </span>
                   )}
                 </p>
               </div>
-              <Badge
-                variant={
-                  booking.status === "completed"
-                    ? "success"
-                    : booking.status === "in-progress"
-                      ? "primary"
-                      : booking.status === "accepted" || booking.status === "confirmed"
-                        ? "primary"
-                        : booking.status === "pending"
-                          ? "warning"
-                          : "danger"
-                }
-              >
-                {booking.status.replace("-", " ")}
-              </Badge>
+              <BookingStatusBadge status={booking.status} />
             </div>
 
             <StatusTimeline booking={booking} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-primary-50 dark:bg-primary-950 rounded-xl flex items-center justify-center text-primary">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/70">
+                <div className="w-10 h-10 bg-orange-50 border border-orange-100 rounded-xl flex items-center justify-center text-orange-600 flex-shrink-0">
                   <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-text-muted">Customer</p>
-                  <p className="font-medium text-text">{booking.customerName || "Customer"}</p>
+                  <p className="text-xs text-slate-500">Customer</p>
+                  <p className="font-bold text-slate-900 text-sm">
+                    {booking.customerName || "Customer"}
+                  </p>
+                  {booking.customerPhone && (
+                    <p className="text-xs text-slate-500">{booking.customerPhone}</p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950 rounded-xl flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/70">
+                <div className="w-10 h-10 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 flex-shrink-0">
                   <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-text-muted">Assigned Worker</p>
-                  <p className="font-medium text-text">{booking.workerName || "Matching nearby workers..."}</p>
+                  <p className="text-xs text-slate-500">Assigned Worker</p>
+                  <p className="font-bold text-slate-900 text-sm">
+                    {booking.workerName || "Matching nearby workers..."}
+                  </p>
+                  {booking.workerPhone && (
+                    <p className="text-xs text-emerald-700 font-semibold">{booking.workerPhone}</p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-success-50 dark:bg-success-950 rounded-xl flex items-center justify-center text-success">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/70">
+                <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 flex-shrink-0">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-text-muted">Date</p>
-                  <p className="font-medium text-text">{booking.date}</p>
+                  <p className="text-xs text-slate-500">Date &amp; Dispatch</p>
+                  <p className="font-semibold text-slate-900 text-sm">
+                    {booking.date || "Today"} • {booking.time || "Immediate"}
+                  </p>
                 </div>
               </div>
 
-              {booking.time && (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-warning-50 dark:bg-warning-950 rounded-xl flex items-center justify-center text-warning">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-text-muted">Time Slot</p>
-                    <p className="font-medium text-text">{booking.time}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-secondary-50 dark:bg-secondary-950 rounded-xl flex items-center justify-center text-secondary">
-                  <DollarSign className="w-5 h-5" />
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/70">
+                <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 flex-shrink-0">
+                  <Banknote className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-text-muted">Platform Fee (Paid Online)</p>
-                  <p className="font-medium text-text">
-                    {formatCurrency(booking.platformFee ?? booking.amount ?? 10)}
+                  <p className="text-xs text-slate-500">Estimated Service Fare</p>
+                  <p className="font-bold text-slate-900 text-sm">
+                    {formatCurrency(estimatedAmount)} (Direct Cash/UPI)
                   </p>
                 </div>
               </div>
 
               {booking.address && (
-                <div className="flex items-center gap-3 sm:col-span-2">
-                  <div className="w-10 h-10 bg-primary-50 dark:bg-primary-950 rounded-xl flex items-center justify-center text-primary">
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/70 sm:col-span-2">
+                  <div className="w-10 h-10 bg-orange-50 border border-orange-100 rounded-xl flex items-center justify-center text-orange-600 flex-shrink-0">
                     <MapPin className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-xs text-text-muted">Service Location</p>
-                    <p className="font-medium text-text">{booking.address}</p>
+                    <p className="text-xs text-slate-500">Service Location</p>
+                    <p className="font-semibold text-slate-900 text-sm">
+                      {booking.address}
+                      {booking.city && !booking.address.toLowerCase().includes(booking.city.toLowerCase())
+                        ? `, ${booking.city}`
+                        : ""}
+                    </p>
                     {booking.landmark && (
-                      <p className="text-xs text-text-muted">Landmark: {booking.landmark}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Landmark: {booking.landmark}</p>
                     )}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Direct Worker Payment Notice */}
-            <div className="mt-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-              <Banknote className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-              <div className="text-xs sm:text-sm text-text-secondary">
-                <strong className="text-text font-semibold">Post-Job Payment Disclaimer:</strong> Only the ₹10 platform booking fee was charged online. Please pay the worker directly in cash or UPI after the job is completed to your satisfaction.
-              </div>
-            </div>
-
-            {/* Live Map Tracking */}
-            <div className="mt-6 space-y-2">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-text flex items-center gap-2">
-                  <Navigation className="w-4 h-4 text-primary" />
-                  Live Map Location & Worker Tracking
-                </h4>
-                <span className="text-xs text-text-muted">
-                  {booking.isBroadcast ? "5km Broadcast Geofence" : "Direct Assignment"}
-                </span>
-              </div>
-              <LiveBookingMap
-                selectedCategory={booking.service}
-                initialCenter={
-                  booking.coordinates?.latitude && booking.coordinates?.longitude
-                    ? { latitude: booking.coordinates.latitude, longitude: booking.coordinates.longitude }
-                    : undefined
-                }
-                selectedWorkerId={booking.workerId !== "broadcast" ? booking.workerId : undefined}
-                height="280px"
-                radiusKm={5}
-                showCategoryPicker={false}
-                enableWorkerSearch={booking.status === "pending" || booking.status === "accepted"}
-                isRadarActive={booking.status === "pending"}
-              />
-            </div>
-
             {booking.description && (
-              <div className="mt-6">
-                <h3 className="text-sm font-medium text-text mb-2">Description / Notes</h3>
-                <p className="text-sm text-text-secondary bg-surface-alt rounded-xl p-4">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  Problem Description
+                </h3>
+                <p className="text-sm text-slate-700 bg-[#F8FAFC] border border-slate-200/70 rounded-xl p-4">
                   {booking.description}
                 </p>
               </div>
             )}
-          </motion.div>
 
-          {/* WORKER ACTIONS */}
-          {/* 1. Worker Pending Action: Accept / Decline */}
-          {isWorker && booking.status === "pending" && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm"
-            >
-              <h3 className="text-lg font-bold text-text mb-2">Incoming Booking Request</h3>
-              <p className="text-xs text-text-secondary mb-4">
-                Accept this job to confirm the booking and request the customer's 4-digit OTP upon arrival.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button
-                  variant="primary"
-                  onClick={() => handleStatusUpdate("accepted")}
-                  isLoading={actionLoading}
-                  disabled={actionLoading}
-                >
-                  Accept Booking (स्वीकारें)
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={() => handleStatusUpdate("rejected")}
-                  isLoading={actionLoading}
-                  disabled={actionLoading}
-                >
-                  Decline (अस्वीकारें)
-                </Button>
+            {/* Map Location View (for non-searching states) */}
+            {!isSearching && (
+              <div className="space-y-2 pt-2">
+                <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Navigation className="w-4 h-4 text-orange-500" />
+                  Service Location Map
+                </h4>
+                <LiveBookingMap
+                  selectedCategory={booking.category || booking.service}
+                  initialCenter={
+                    booking.coordinates?.latitude && booking.coordinates?.longitude
+                      ? {
+                          latitude: booking.coordinates.latitude,
+                          longitude: booking.coordinates.longitude,
+                        }
+                      : undefined
+                  }
+                  selectedWorkerId={
+                    booking.workerId && booking.workerId !== "broadcast"
+                      ? booking.workerId
+                      : undefined
+                  }
+                  height="240px"
+                  radiusKm={5}
+                  showCategoryPicker={false}
+                  enableWorkerSearch={isAccepted}
+                  isRadarActive={false}
+                />
               </div>
-            </motion.div>
-          )}
+            )}
+          </div>
 
-          {/* 2. Worker Accepted/Confirmed: Enter Customer OTP to start service */}
-          {isWorker && (booking.status === "accepted" || booking.status === "confirmed") && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-7 border-2 border-primary/30 shadow-sm"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <KeyRound className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-bold text-text">Verify Customer OTP to Start Job</h3>
-              </div>
-              <p className="text-xs sm:text-sm text-text-secondary mb-5">
-                Ask the customer for the 4-digit code displayed on their screen upon your arrival. Entering this OTP transitions the booking to "In Progress".
-              </p>
-
-              <form onSubmit={handleVerifyOtp} className="space-y-4 max-w-sm">
-                <div>
-                  <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    Customer 4-Digit OTP (ओटीपी दर्ज करें)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={otpInput}
-                    onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="e.g. 4821"
-                    className="w-full text-center text-3xl font-mono tracking-[0.5em] font-extrabold py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-text focus:outline-none focus:ring-2 focus:ring-primary"
-                    required
-                  />
+          {/* Cancel Request Control */}
+          {canCancel && (
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center flex-shrink-0">
+                  <Timer className="w-5 h-5" />
                 </div>
-
-                {otpError && (
-                  <div className="text-xs text-danger flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                    <span>{otpError}</span>
-                  </div>
-                )}
-
-                {otpSuccess && (
-                  <div className="text-xs text-success flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                    <span>{otpSuccess}</span>
-                  </div>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  isLoading={actionLoading}
-                  disabled={actionLoading || otpInput.length !== 4}
-                  className="w-full"
-                >
-                  Verify OTP & Start Job (शुरू करें)
-                </Button>
-              </form>
-            </motion.div>
-          )}
-
-          {/* 3. Worker In-Progress: Mark Service Complete */}
-          {isWorker && booking.status === "in-progress" && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                <h3 className="text-lg font-bold text-text">Service In Progress</h3>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Need to cancel?</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {booking.platformFee && booking.platformFee > 0 && remainingSeconds
+                      ? `Cancel within ${formatCountdown(remainingSeconds)} to receive ₹5 refund to your Kaamigo Wallet.`
+                      : "You can cancel this request anytime before work begins."}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs sm:text-sm text-text-secondary mb-4">
-                Service has been started. Collect your labor payment directly in cash or UPI from the customer before marking the booking as completed.
-              </p>
+
               <Button
-                variant="primary"
-                onClick={() => handleStatusUpdate("completed")}
+                variant="outline"
+                size="sm"
+                onClick={handleCancelBooking}
                 isLoading={actionLoading}
-                disabled={actionLoading}
+                className="border-red-200 text-red-600 hover:bg-red-50 whitespace-nowrap"
               >
-                Mark Complete (कार्य पूर्ण हुआ)
+                Cancel Booking
               </Button>
-            </motion.div>
+            </div>
           )}
 
           {error && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-6 bg-danger/10 border border-danger/20 text-danger rounded-2xl p-4 text-sm flex items-center gap-2"
-            >
+            <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-sm flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               {error}
-            </motion.div>
+            </div>
           )}
         </div>
       </div>

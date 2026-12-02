@@ -1,15 +1,33 @@
 {
-  "name": "Kaamigo - Local Services On-Demand",
+  "id": "/",
+  "name": "Kaamigo - Local Services & Workers",
   "short_name": "Kaamigo",
-  "description": "Find verified professional workers near you on Kaamigo",
-  "start_url": "/",
+  "description": "Vernacular AI-driven, zero-commission hyperlocal marketplace for verified local workers.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
   "theme_color": "#F97316",
+  "categories": ["lifestyle", "utilities", "business"],
   "icons": [
-    { "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" },
-    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/favicon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

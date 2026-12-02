@@ -15,6 +15,7 @@ import {
 } from "@/services/monetizationService";
 import { MembershipWithId, TransactionWithId, ContactUnlockWithId } from "@/types/monetization";
 import TransactionTable from "@/components/monetization/TransactionTable";
+import { formatDateSafe } from "@/lib/utils";
 
 export default function BillingPage() {
   const router = useRouter();
@@ -176,7 +177,7 @@ export default function BillingPage() {
                     <div>
                       <p className="font-medium text-text">Worker ID: {unlock.workerId}</p>
                       <p className="text-sm text-text-secondary">
-                        Unlocked on {new Date(unlock.unlockedAt || unlock.createdAt).toLocaleDateString("en-IN")}
+                        Unlocked on {formatDateSafe(unlock.unlockedAt || unlock.createdAt, { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                     </div>
                     <Badge variant={unlock.status === "success" ? "success" : "warning"}>

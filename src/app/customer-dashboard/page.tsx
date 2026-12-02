@@ -48,7 +48,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { BookingDoc, ReviewDoc } from "@/types/firestore";
 import { FirestoreWorker } from "@/services/firestoreService";
 import { TransactionWithId } from "@/types/monetization";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, formatDateSafe } from "@/lib/utils";
 
 function BookingCard({
   booking,
@@ -83,7 +83,7 @@ function BookingCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h4 className="font-semibold text-text truncate">
-              {booking.service}
+              {booking.categoryLabel || booking.service}
             </h4>
             <BookingStatusBadge status={booking.status} />
             {booking.startOtp && booking.status !== "completed" && booking.status !== "cancelled" && (
@@ -109,7 +109,7 @@ function BookingCard({
             )}
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
-              {formatDate(booking.date)}
+              {formatDate(booking.date || "")}
             </span>
             {booking.time && (
               <span className="flex items-center gap-1.5">
@@ -124,7 +124,7 @@ function BookingCard({
               </span>
             )}
             <span className="flex items-center gap-1.5 font-medium">
-              {formatCurrency(booking.totalAmount)}
+              {formatCurrency(booking.totalAmount ?? booking.estimatedPrice ?? booking.amount ?? 0)}
             </span>
           </div>
 
@@ -199,7 +199,7 @@ function WorkerCard({
 
 export default function CustomerDashboard() {
   const router = useRouter();
-  const { user, loading: authLoading, role } = useAuth();
+  const { user, loading: authLoading, activeMode, isWorker } = useAuth();
   const [bookings, setBookings] = useState<BookingDoc[]>([]);
   const [payments, setPayments] = useState<TransactionWithId[]>([]);
   const [savedWorkers, setSavedWorkers] = useState<FirestoreWorker[]>([]);
@@ -226,10 +226,10 @@ export default function CustomerDashboard() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (user && role === "worker") {
+    if (user && (activeMode === "worker" || isWorker)) {
       router.push("/worker-dashboard");
     }
-  }, [user, role, router]);
+  }, [user, activeMode, isWorker, router]);
 
   useEffect(() => {
     const fetchMembership = async () => {
@@ -314,11 +314,11 @@ export default function CustomerDashboard() {
   }, [user]);
 
   useEffect(() => {
-    if (user && role !== "worker") {
+    if (user && activeMode !== "worker") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       fetchData();
     }
-  }, [user, role, fetchData]);
+  }, [user, activeMode, fetchData]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -352,11 +352,11 @@ export default function CustomerDashboard() {
         prev.map((b) =>
           b.id === bookingId
             ? {
-                ...b,
-                status: "cancelled" as const,
-                cancellationRefund: res.refundAmount,
-                refundStatus: res.refundAmount > 0 ? "credited_to_wallet" : "no_refund_after_10min",
-              }
+              ...b,
+              status: "cancelled" as const,
+              cancellationRefund: res.refundAmount,
+              refundStatus: res.refundAmount > 0 ? "credited_to_wallet" : "no_refund_after_10min",
+            }
             : b
         )
       );
@@ -397,7 +397,13 @@ export default function CustomerDashboard() {
   };
 
   const upcomingBookings = bookings.filter(
-    (b) => b.status === "pending" || b.status === "accepted"
+    (b) =>
+      b.status === "searching" ||
+      b.status === "pending" ||
+      b.status === "accepted" ||
+      b.status === "confirmed" ||
+      b.status === "in_progress" ||
+      b.status === "in-progress"
   );
   const completedBookings = bookings.filter((b) => b.status === "completed");
   const cancelledBookings = bookings.filter((b) => b.status === "cancelled");
@@ -439,7 +445,7 @@ export default function CustomerDashboard() {
     );
   }
 
-  if (!user || role === "worker") return null;
+  if (!user || activeMode === "worker" || isWorker) return null;
 
   return (
     <main className="min-h-screen bg-surface">
@@ -644,16 +650,16 @@ export default function CustomerDashboard() {
                         {(booking.status === "pending" ||
                           booking.status === "accepted" ||
                           booking.status === "confirmed") && (
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() => handleCancelBooking(booking.id)}
-                            isLoading={actionLoading === booking.id}
-                            leftIcon={<XCircle className="w-4 h-4" />}
-                          >
-                            Cancel
-                          </Button>
-                        )}
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => handleCancelBooking(booking.id)}
+                              isLoading={actionLoading === booking.id}
+                              leftIcon={<XCircle className="w-4 h-4" />}
+                            >
+                              Cancel
+                            </Button>
+                          )}
                       </div>
                     }
                   />
@@ -693,7 +699,7 @@ export default function CustomerDashboard() {
                           variant="outline"
                           size="sm"
                           onClick={() => {
-                            setRebookWorkerId(booking.workerId);
+                            setRebookWorkerId(booking.workerId || "");
                             setRebookDialogOpen(true);
                           }}
                           leftIcon={<RefreshCw className="w-4 h-4" />}
@@ -816,25 +822,27 @@ export default function CustomerDashboard() {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex-1 min-w-0">
-                         <div className="flex items-center gap-3 mb-2">
-                           <h4 className="font-semibold text-text truncate">
-                             {payment.type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
-                           </h4>
-                           <Badge
-                             variant={
-                               payment.status === "success"
-                                 ? "success"
-                                 : payment.status === "failed"
-                                 ? "danger"
-                                 : "warning"
-                             }
-                           >
-                             {payment.status}
-                           </Badge>
-                         </div>
+                        <div className="flex items-center gap-3 mb-2">
+                          <h4 className="font-semibold text-text truncate">
+                            {(payment.type || "payment")
+                              .replace(/_/g, " ")
+                              .replace(/\b\w/g, (c) => c.toUpperCase())}
+                          </h4>
+                          <Badge
+                            variant={
+                              payment.status === "success"
+                                ? "success"
+                                : payment.status === "failed"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {payment.status}
+                          </Badge>
+                        </div>
                         <div className="flex flex-wrap items-center gap-4 text-sm text-text-muted">
                           <span className="flex items-center gap-1.5 font-medium text-text">
-                            {formatCurrency(payment.amount)}
+                            {formatCurrency(payment.amount ?? 0)}
                           </span>
                           {payment.paymentId && (
                             <span className="text-xs font-mono text-text-muted">
@@ -843,14 +851,7 @@ export default function CustomerDashboard() {
                           )}
                         </div>
                         <p className="text-xs text-text-muted mt-2">
-                          {payment.createdAt
-                            ? payment.createdAt.toLocaleDateString("en-IN", {
-                                weekday: "short",
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })
-                            : ""}
+                          {formatDateSafe(payment.createdAt)}
                         </p>
                       </div>
                     </div>
@@ -912,14 +913,7 @@ export default function CustomerDashboard() {
                       </p>
                     )}
                     <p className="text-xs text-text-muted mt-2">
-                      {review.createdAt
-                        ? review.createdAt.toLocaleDateString("en-IN", {
-                            weekday: "short",
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })
-                        : ""}
+                      {formatDateSafe(review.createdAt)}
                     </p>
                   </motion.div>
                 ))}
@@ -972,12 +966,14 @@ export default function CustomerDashboard() {
               <div className="space-y-4">
                 <div>
                   <span className="text-sm text-text-muted">Service</span>
-                  <p className="font-semibold text-text">{selectedBooking.service}</p>
+                  <p className="font-semibold text-text">
+                    {selectedBooking.categoryLabel || selectedBooking.service}
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <span className="text-sm text-text-muted">Date</span>
-                    <p className="font-semibold text-text">{selectedBooking.date}</p>
+                    <p className="font-semibold text-text">{selectedBooking.date || "Immediate"}</p>
                   </div>
                   <div>
                     <span className="text-sm text-text-muted">Time</span>
@@ -1020,7 +1016,14 @@ export default function CustomerDashboard() {
                 </div>
                 <div>
                   <span className="text-sm text-text-muted">Total Amount</span>
-                  <p className="font-semibold text-text">{formatCurrency(selectedBooking.totalAmount)}</p>
+                  <p className="font-semibold text-text">
+                    {formatCurrency(
+                      selectedBooking.totalAmount ??
+                      selectedBooking.estimatedPrice ??
+                      selectedBooking.amount ??
+                      0
+                    )}
+                  </p>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-slate-200 dark:border-slate-700">

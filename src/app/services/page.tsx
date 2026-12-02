@@ -117,31 +117,29 @@ export default function ServicesPage() {
           {/* Header Row */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div
-              className={`w-12 h-12 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${
-                isSkilled
-                  ? "bg-primary-50 dark:bg-primary-950/60 text-primary border-primary-200 dark:border-primary-800"
-                  : isSemi
+              className={`w-12 h-12 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 ${isSkilled
+                ? "bg-primary-50 dark:bg-primary-950/60 text-primary border-primary-200 dark:border-primary-800"
+                : isSemi
                   ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
                   : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-              }`}
+                }`}
             >
               <IconComponent className="w-6 h-6" />
             </div>
 
             <span
-              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
-                isSkilled
-                  ? "bg-primary-50 text-primary border-primary-200 dark:bg-primary-950/60 dark:border-primary-800"
-                  : isSemi
+              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${isSkilled
+                ? "bg-primary-50 text-primary border-primary-200 dark:bg-primary-950/60 dark:border-primary-800"
+                : isSemi
                   ? "bg-amber-50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800"
                   : "bg-emerald-50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
-              }`}
+                }`}
             >
               {langMode === "hindi"
                 ? service.tierLabel.hi
                 : langMode === "english"
-                ? service.tierLabel.en
-                : `${service.tierLabel.en} • ${service.tierLabel.hi}`}
+                  ? service.tierLabel.en
+                  : `${service.tierLabel.en} • ${service.tierLabel.hi}`}
             </span>
           </div>
 
@@ -189,17 +187,27 @@ export default function ServicesPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link href={`/book?category=${service.id}`} className="flex-1">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="w-full font-semibold text-xs py-2.5 shadow-md shadow-primary/20"
+              >
+                Book Instant • तुरंत बुक करें
+              </Button>
+            </Link>
             <Button
               type="button"
-              variant="primary"
+              variant="outline"
               size="sm"
-              className="flex-1 font-semibold text-xs py-2.5 shadow-md shadow-primary/20"
+              className="px-2.5 py-2.5 text-xs flex-shrink-0"
               onClick={() => handleOpenBooking(service)}
             >
-              Book Instant • तुरंत बुक करें
+              Schedule
             </Button>
             <Link href={`/search?category=${service.id}`} className="flex-shrink-0">
-              <Button type="button" variant="outline" size="sm" className="px-3 py-2.5 text-xs">
+              <Button type="button" variant="outline" size="sm" className="px-2.5 py-2.5 text-xs">
                 Workers
               </Button>
             </Link>
@@ -254,44 +262,40 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedTier("all")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    selectedTier === "all"
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-text-secondary hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${selectedTier === "all"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-text-secondary hover:text-text"
+                    }`}
                 >
                   All (सभी सेवाएं)
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedTier("skilled")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    selectedTier === "skilled"
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-text-secondary hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${selectedTier === "skilled"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-text-secondary hover:text-text"
+                    }`}
                 >
                   Skilled (कुशल)
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedTier("semi-skilled")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    selectedTier === "semi-skilled"
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-text-secondary hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${selectedTier === "semi-skilled"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-text-secondary hover:text-text"
+                    }`}
                 >
                   Semi-Skilled (अर्ध-कुशल)
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedTier("non-skilled")}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${
-                    selectedTier === "non-skilled"
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-text-secondary hover:text-text"
-                  }`}
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${selectedTier === "non-skilled"
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-text-secondary hover:text-text"
+                    }`}
                 >
                   Non-Skilled (सामान्य मजदूर)
                 </button>
@@ -303,33 +307,30 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setLangMode("bilingual")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-                    langMode === "bilingual"
-                      ? "bg-primary text-white"
-                      : "text-text-muted hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${langMode === "bilingual"
+                    ? "bg-primary text-white"
+                    : "text-text-muted hover:text-text"
+                    }`}
                 >
                   Bilingual (द्विभाषी)
                 </button>
                 <button
                   type="button"
                   onClick={() => setLangMode("hindi")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-                    langMode === "hindi"
-                      ? "bg-primary text-white"
-                      : "text-text-muted hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${langMode === "hindi"
+                    ? "bg-primary text-white"
+                    : "text-text-muted hover:text-text"
+                    }`}
                 >
                   हिन्दी
                 </button>
                 <button
                   type="button"
                   onClick={() => setLangMode("english")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-                    langMode === "english"
-                      ? "bg-primary text-white"
-                      : "text-text-muted hover:text-text"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${langMode === "english"
+                    ? "bg-primary text-white"
+                    : "text-text-muted hover:text-text"
+                    }`}
                 >
                   English
                 </button>

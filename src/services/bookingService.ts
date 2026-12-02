@@ -13,11 +13,14 @@ import {
   onSnapshot,
   Unsubscribe,
   limit,
+  arrayUnion,
+  serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { BookingDoc, ReviewDoc, WorkerDoc, WorkerScheduleDoc } from "@/types/firestore";
-import { sanitizeForFirestore } from "@/lib/utils";
+import { sanitizeForFirestore, toJsDate } from "@/lib/utils";
 import { createNotification } from "./notificationService";
+import { getCategoryBySlug } from "@/lib/data/categories";
 import {
   Coordinates,
   haversineDistance,
@@ -33,12 +36,14 @@ export async function createBooking(
   }
 
   try {
-    const workerRef = doc(db, "workers", booking.workerId);
-    const workerSnap = await getDoc(workerRef);
-    if (workerSnap.exists()) {
-      const workerData = workerSnap.data() as Partial<WorkerDoc>;
-      if (workerData.verificationStatus === "suspended") {
-        return { id: "", error: "This worker is currently suspended and cannot accept new bookings." };
+    if (booking.workerId) {
+      const workerRef = doc(db, "workers", booking.workerId);
+      const workerSnap = await getDoc(workerRef);
+      if (workerSnap.exists()) {
+        const workerData = workerSnap.data() as Partial<WorkerDoc>;
+        if (workerData.verificationStatus === "suspended") {
+          return { id: "", error: "This worker is currently suspended and cannot accept new bookings." };
+        }
       }
     }
 
@@ -50,13 +55,15 @@ export async function createBooking(
       updatedAt: now,
     }));
 
-    await createNotification(
-      booking.workerId,
-      "booking_created",
-      "New booking request",
-      `${booking.customerName || "A customer"} booked ${booking.service} on ${booking.date}.`,
-      docRef.id
-    );
+    if (booking.workerId) {
+      await createNotification(
+        booking.workerId,
+        "booking_created",
+        "New booking request",
+        `${booking.customerName || "A customer"} booked ${booking.service} on ${booking.date}.`,
+        docRef.id
+      );
+    }
 
     return { id: docRef.id, error: null };
   } catch (error) {
@@ -169,15 +176,17 @@ export async function updateBookingStatus(
         );
         break;
       case "cancelled":
-        notificationPromises.push(
-          createNotification(
-            bookingData.workerId,
-            "booking_cancelled",
-            "Booking cancelled",
-            `A booking for ${bookingData.service} has been cancelled by the customer.`,
-            id
-          )
-        );
+        if (bookingData.workerId) {
+          notificationPromises.push(
+            createNotification(
+              bookingData.workerId,
+              "booking_cancelled",
+              "Booking cancelled",
+              `A booking for ${bookingData.service} has been cancelled by the customer.`,
+              id
+            )
+          );
+        }
         break;
       case "completed":
         notificationPromises.push(
@@ -230,25 +239,27 @@ export async function addReviewToBooking(
       createdAt: new Date(),
     }));
 
-    await createNotification(
-      bookingData.workerId,
-      "review_received",
-      "New review received",
-      `You received a new review for ${bookingData.service}.`,
-      bookingId
-    );
+    if (bookingData.workerId) {
+      await createNotification(
+        bookingData.workerId,
+        "review_received",
+        "New review received",
+        `You received a new review for ${bookingData.service}.`,
+        bookingId
+      );
 
-    const reviewsSnapshot = await getDocs(reviewsRef);
-    const reviews = reviewsSnapshot.docs.map((d) => d.data() as ReviewDoc);
-    const totalRating = reviews.reduce((sum, r) => sum + r.rating, 0);
-    const avgRating = reviews.length > 0 ? totalRating / reviews.length : 0;
+      const reviewsSnapshot = await getDocs(reviewsRef);
+      const reviews = reviewsSnapshot.docs.map((d) => d.data() as ReviewDoc);
+      const totalRating = reviews.reduce((sum, r) => sum + r.rating, 0);
+      const avgRating = reviews.length > 0 ? totalRating / reviews.length : 0;
 
-    const workerRef = doc(db, "workers", bookingData.workerId);
-    await updateDoc(workerRef, sanitizeForFirestore({
-      rating: avgRating,
-      reviewCount: reviews.length,
-      updatedAt: new Date(),
-    }));
+      const workerRef = doc(db, "workers", bookingData.workerId);
+      await updateDoc(workerRef, sanitizeForFirestore({
+        rating: avgRating,
+        reviewCount: reviews.length,
+        updatedAt: new Date(),
+      }));
+    }
 
     return { error: null };
   } catch (error) {
@@ -266,10 +277,14 @@ export async function getReviewsByBooking(
   try {
     const reviewsRef = collection(doc(db, "bookings", bookingId), "reviews");
     const snapshot = await getDocs(reviewsRef);
-    const reviews = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...(doc.data() as Omit<ReviewDoc, "id">),
-    }));
+    const reviews = snapshot.docs.map((doc) => {
+      const data = doc.data() as Omit<ReviewDoc, "id">;
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: toJsDate(data.createdAt) || new Date(),
+      };
+    });
     return { reviews, error: null };
   } catch (error) {
     return { reviews: [], error: error instanceof Error ? error.message : "Failed to fetch reviews." };
@@ -539,7 +554,7 @@ export function subscribeToNearbyWorkers(
 ): Unsubscribe {
   if (!db) {
     onWorkersUpdate([]);
-    return () => {};
+    return () => { };
   }
 
   const workersCol = collection(db, "workers");
@@ -765,7 +780,7 @@ export async function createOnDemandBooking(booking: {
           "⚡ New Job Alert (5km)",
           `Incoming ${booking.service} request nearby! Tap to accept before the 45s timer runs out.`,
           docRef.id
-        ).catch(() => {});
+        ).catch(() => { });
       }
     }
 
@@ -957,10 +972,10 @@ export async function getBroadcastBookingsForWorker(
             b.broadcastExpiresAt instanceof Date
               ? b.broadcastExpiresAt.getTime()
               : typeof (b.broadcastExpiresAt as any).toMillis === "function"
-              ? (b.broadcastExpiresAt as any).toMillis()
-              : (b.broadcastExpiresAt as any).seconds
-              ? (b.broadcastExpiresAt as any).seconds * 1000
-              : new Date(b.broadcastExpiresAt).getTime();
+                ? (b.broadcastExpiresAt as any).toMillis()
+                : (b.broadcastExpiresAt as any).seconds
+                  ? (b.broadcastExpiresAt as any).seconds * 1000
+                  : new Date(b.broadcastExpiresAt).getTime();
 
           if (now > expTime) return false;
         }
@@ -1014,7 +1029,7 @@ export function subscribeToWorkerBroadcastAlerts(
 ): Unsubscribe {
   if (!db) {
     onAlertsUpdate([]);
-    return () => {};
+    return () => { };
   }
 
   const q = query(
@@ -1055,10 +1070,10 @@ export function subscribeToWorkerBroadcastAlerts(
             booking.broadcastExpiresAt instanceof Date
               ? booking.broadcastExpiresAt.getTime()
               : typeof (booking.broadcastExpiresAt as any).toMillis === "function"
-              ? (booking.broadcastExpiresAt as any).toMillis()
-              : (booking.broadcastExpiresAt as any).seconds
-              ? (booking.broadcastExpiresAt as any).seconds * 1000
-              : new Date(booking.broadcastExpiresAt).getTime();
+                ? (booking.broadcastExpiresAt as any).toMillis()
+                : (booking.broadcastExpiresAt as any).seconds
+                  ? (booking.broadcastExpiresAt as any).seconds * 1000
+                  : new Date(booking.broadcastExpiresAt).getTime();
 
           if (now > expTime) {
             return; // Broadcast has expired
@@ -1069,10 +1084,10 @@ export function subscribeToWorkerBroadcastAlerts(
             booking.createdAt instanceof Date
               ? booking.createdAt.getTime()
               : typeof (booking.createdAt as any).toMillis === "function"
-              ? (booking.createdAt as any).toMillis()
-              : (booking.createdAt as any).seconds
-              ? (booking.createdAt as any).seconds * 1000
-              : new Date(booking.createdAt).getTime();
+                ? (booking.createdAt as any).toMillis()
+                : (booking.createdAt as any).seconds
+                  ? (booking.createdAt as any).seconds * 1000
+                  : new Date(booking.createdAt).getTime();
 
           if (now - createTime > 60 * 1000) {
             return;
@@ -1172,10 +1187,10 @@ export async function acceptBroadcastBooking(
           booking.broadcastExpiresAt instanceof Date
             ? booking.broadcastExpiresAt.getTime()
             : typeof (booking.broadcastExpiresAt as any).toMillis === "function"
-            ? (booking.broadcastExpiresAt as any).toMillis()
-            : (booking.broadcastExpiresAt as any).seconds
-            ? (booking.broadcastExpiresAt as any).seconds * 1000
-            : new Date(booking.broadcastExpiresAt).getTime();
+              ? (booking.broadcastExpiresAt as any).toMillis()
+              : (booking.broadcastExpiresAt as any).seconds
+                ? (booking.broadcastExpiresAt as any).seconds * 1000
+                : new Date(booking.broadcastExpiresAt).getTime();
 
         if (Date.now() > expTime) {
           throw new Error("BROADCAST_EXPIRED");
@@ -1242,5 +1257,516 @@ export async function acceptBroadcastBooking(
 }
 
 export { getUserFreeBookingsUsed, incrementUserFreeBookings } from "./authService";
+
+// ============================================================================
+// REAL-TIME BROADCAST DISPATCH & DOORSTEP OTP VERIFICATION (RAPIDO/UBER MODEL)
+// ============================================================================
+
+/**
+ * Normalizes any category name or vernacular term to a consistent lowercase slug
+ * (e.g. "Electrician" -> "electrician", "AC & Cooler Technician" -> "ac-repair").
+ */
+export function normalizeCategorySlug(raw?: string | null): string {
+  const s = (raw || "").toLowerCase().trim();
+  if (!s) return "";
+
+  const matched = getCategoryBySlug(s);
+  if (matched) return matched.slug;
+
+  if (s.includes("electrician") || s.includes("bijli")) return "electrician";
+  if (s.includes("plumber") || s.includes("nal") || s.includes("pipe")) return "plumber";
+  if (s.includes("carpenter") || s.includes("badhai")) return "carpenter";
+  if (s.includes("ac") || s.includes("cooler") || s.includes("air conditioner")) return "ac-repair";
+  if (s.includes("ro") || s.includes("purifier")) return "ro-repair";
+  if (s.includes("appliance") || s.includes("fridge") || s.includes("washing")) return "appliance-repair";
+  if (s.includes("maid") || s.includes("kaamwali") || s.includes("bai")) return "house-maid";
+  if (s.includes("cook") || s.includes("rasoiya")) return "cook";
+  if (s.includes("clean") || s.includes("safai")) return "cleaning";
+  if (s.includes("paint") || s.includes("putty")) return "painter";
+  if (s.includes("mason") || s.includes("rajmistri")) return "mason";
+  if (s.includes("weld") || s.includes("fabricator")) return "welder";
+  if (s.includes("shift") || s.includes("loader")) return "shifting";
+  if (s.includes("garden") || s.includes("mali")) return "gardener";
+  if (s.includes("driver")) return "driver";
+  if (s.includes("cctv") || s.includes("wifi") || s.includes("wi-fi")) return "cctv-technician";
+
+  return s.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function getTimestampMillis(val: unknown): number {
+  if (!val) return 0;
+  if (val instanceof Date) return val.getTime();
+  if (typeof val === "number") return val;
+  if (typeof val === "object" && val !== null) {
+    if ("toMillis" in val && typeof (val as { toMillis: () => number }).toMillis === "function") {
+      return (val as { toMillis: () => number }).toMillis();
+    }
+    if ("seconds" in val && typeof (val as { seconds: number }).seconds === "number") {
+      return (val as { seconds: number }).seconds * 1000;
+    }
+  }
+  const parsed = new Date(val as string).getTime();
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+export interface CreateBroadcastBookingInput {
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  category: string;
+  categoryLabel?: string;
+  address: string;
+  city?: string;
+  landmark?: string;
+  description?: string;
+  problemDescription?: string;
+  estimatedPrice?: number;
+  coordinates?: { latitude: number; longitude: number } | null;
+}
+
+/**
+ * Step 2.1: Creates a real-time searching broadcast booking in Firestore `bookings`.
+ * Returns the generated bookingId for immediate redirect to `/bookings/[bookingId]`.
+ */
+export async function createBroadcastBooking(
+  input: CreateBroadcastBookingInput
+): Promise<{ bookingId: string; error: string | null }> {
+  if (!db) {
+    return { bookingId: "", error: "Firestore is not available." };
+  }
+  if (!input.customerId) {
+    return { bookingId: "", error: "Please log in to create a booking request." };
+  }
+
+  try {
+    const normalizedSlug = normalizeCategorySlug(input.category);
+    const catInfo = getCategoryBySlug(normalizedSlug);
+    const serviceDisplayName = input.categoryLabel?.trim() || catInfo?.name || input.category.trim() || "Home Service";
+    const problemText = (input.problemDescription ?? input.description ?? "").trim();
+    const price = input.estimatedPrice ?? catInfo?.startingPrice ?? 250;
+
+    const docRef = await addDoc(
+      collection(db, "bookings"),
+      sanitizeForFirestore({
+        customerId: input.customerId,
+        customerName: input.customerName.trim() || "Customer",
+        customerPhone: input.customerPhone.trim(),
+        category: normalizedSlug,
+        categoryLabel: serviceDisplayName,
+        service: serviceDisplayName,
+        address: input.address.trim(),
+        city: (input.city || "Mathura").trim(),
+        landmark: (input.landmark || "").trim(),
+        problemDescription: problemText,
+        description: problemText,
+        estimatedPrice: price,
+        amount: price,
+        totalAmount: price,
+        earnings: price,
+        status: "searching",
+        rejectedBy: [],
+        workerId: null,
+        workerName: null,
+        workerPhone: null,
+        workerCategory: null,
+        workerImage: "",
+        verificationOtp: null,
+        otpVerified: false,
+        failedOtpAttempts: 0,
+        isBroadcast: true,
+        date: new Date().toISOString().split("T")[0],
+        time: "Immediate",
+        coordinates: input.coordinates || null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+
+    return { bookingId: docRef.id, error: null };
+  } catch (error) {
+    console.error("[createBroadcastBooking] Error:", error);
+    return {
+      bookingId: "",
+      error: error instanceof Error ? error.message : "Failed to broadcast booking.",
+    };
+  }
+}
+
+/**
+ * Step 2.2: Single-field real-time `onSnapshot` listener for incoming `searching` bookings.
+ * Filters safely on the client by case-insensitive category matching and `rejectedBy` exclusion
+ * to guarantee ZERO Firestore composite index errors during live demos.
+ */
+export function subscribeToNearbyRequests(
+  workerUid: string,
+  workerCategory: string,
+  callback: (jobs: BookingDoc[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  if (!db || !workerUid) {
+    callback([]);
+    return () => { };
+  }
+
+  const normalizedWorkerCat = normalizeCategorySlug(workerCategory);
+  if (!normalizedWorkerCat) {
+    callback([]);
+    return () => { };
+  }
+
+  // Strictly single-field `where` clause so Firestore never requires a composite index
+  const q = query(collection(db, "bookings"), where("status", "==", "searching"));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const jobs: BookingDoc[] = [];
+
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data() as Omit<BookingDoc, "id">;
+        const booking: BookingDoc = {
+          id: docSnap.id,
+          ...data,
+        };
+
+        // Prevent self-booking loop when a dual-role account tests or switches modes
+        if (booking.customerId && booking.customerId === workerUid) {
+          return;
+        }
+
+        // Exclude if this worker already declined it
+        if (Array.isArray(booking.rejectedBy) && booking.rejectedBy.includes(workerUid)) {
+          return;
+        }
+
+        // Case-insensitive & normalized category match
+        const rawBookingCat = (booking.category || booking.categoryLabel || booking.service || "").toLowerCase().trim();
+        const normalizedBookingCat = normalizeCategorySlug(rawBookingCat);
+        const rawWorkerCat = workerCategory.toLowerCase().trim();
+
+        const isCategoryMatch =
+          normalizedBookingCat === normalizedWorkerCat ||
+          rawBookingCat === rawWorkerCat ||
+          (rawBookingCat.length > 0 && rawWorkerCat.length > 0 && (
+            rawBookingCat.includes(rawWorkerCat) || rawWorkerCat.includes(rawBookingCat)
+          ));
+
+        if (isCategoryMatch) {
+          jobs.push(booking);
+        }
+      });
+
+      // Sort newest requests first on client
+      jobs.sort((a, b) => getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt));
+      callback(jobs);
+    },
+    (err) => {
+      console.warn("[subscribeToNearbyRequests] Listener warning:", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+// Backwards-compatible alias
+export const subscribeToIncomingJobs = subscribeToNearbyRequests;
+
+/**
+ * Real-time `onSnapshot` listener for all bookings assigned to a specific worker (`accepted`, `in_progress`, `completed`).
+ * Single-field query (`where("workerId", "==", workerUid)`) — zero composite index needed.
+ */
+export function subscribeToWorkerBookings(
+  workerUid: string,
+  callback: (bookings: BookingDoc[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  if (!db || !workerUid) {
+    callback([]);
+    return () => { };
+  }
+
+  const q = query(collection(db, "bookings"), where("workerId", "==", workerUid));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const bookings = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...(docSnap.data() as Omit<BookingDoc, "id">),
+      }));
+
+      bookings.sort((a, b) => getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt));
+      callback(bookings);
+    },
+    (err) => {
+      console.warn("[subscribeToWorkerBookings] Listener warning:", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+/**
+ * Real-time `onSnapshot` listener for a single booking document (`/bookings/[id]`).
+ */
+export function subscribeToBookingById(
+  bookingId: string,
+  callback: (booking: BookingDoc | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  if (!db || !bookingId) {
+    callback(null);
+    return () => { };
+  }
+
+  const bookingRef = doc(db, "bookings", bookingId);
+  return onSnapshot(
+    bookingRef,
+    (docSnap) => {
+      if (!docSnap.exists()) {
+        callback(null);
+        return;
+      }
+      callback({
+        id: docSnap.id,
+        ...(docSnap.data() as Omit<BookingDoc, "id">),
+      });
+    },
+    (err) => {
+      console.warn("[subscribeToBookingById] Listener warning:", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+export interface WorkerAcceptProfile {
+  uid: string;
+  name: string;
+  phone?: string;
+  category?: string;
+  photoURL?: string;
+  rating?: number;
+}
+
+/**
+ * Step 2.3: Atomic acceptance via Firestore `runTransaction`.
+ * Ensures ONLY ONE worker can win a `searching` booking, generating the 4-digit doorstep OTP.
+ */
+export async function acceptBookingAtomic(
+  bookingId: string,
+  workerProfile: WorkerAcceptProfile
+): Promise<{ success: boolean; otp?: string; booking?: BookingDoc; error: string | null }> {
+  if (!db) {
+    return { success: false, error: "Firestore is not available." };
+  }
+
+  try {
+    const bookingRef = doc(db, "bookings", bookingId);
+    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+
+    const updatedBooking = await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(bookingRef);
+      if (!snap.exists()) {
+        throw new Error("Booking request not found.");
+      }
+
+      const data = snap.data() as BookingDoc;
+      if (data.customerId && data.customerId === workerProfile.uid) {
+        throw new Error("You cannot accept your own booking request.");
+      }
+      if (data.status !== "searching") {
+        throw new Error("Already accepted by another worker");
+      }
+
+      const resolvedWorkerCat = workerProfile.category || data.categoryLabel || data.category || "Worker";
+
+      transaction.update(bookingRef, {
+        status: "accepted",
+        workerId: workerProfile.uid,
+        workerName: workerProfile.name,
+        workerPhone: workerProfile.phone || "",
+        workerCategory: resolvedWorkerCat,
+        workerImage: workerProfile.photoURL || "",
+        workerRating: workerProfile.rating || 4.9,
+        verificationOtp: otp,
+        otpVerified: false,
+        acceptedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        ...data,
+        id: snap.id,
+        status: "accepted" as const,
+        workerId: workerProfile.uid,
+        workerName: workerProfile.name,
+        workerPhone: workerProfile.phone || "",
+        workerCategory: resolvedWorkerCat,
+        workerImage: workerProfile.photoURL || "",
+        workerRating: workerProfile.rating || 4.9,
+        verificationOtp: otp,
+        otpVerified: false,
+      };
+    });
+
+    if (updatedBooking.customerId) {
+      createNotification(
+        updatedBooking.customerId,
+        "booking_accepted",
+        "Worker Assigned!",
+        `${workerProfile.name} accepted your ${updatedBooking.categoryLabel || updatedBooking.service} request. Ask for their 4-digit OTP at your doorstep before entry.`,
+        bookingId
+      ).catch(() => { });
+    }
+
+    return { success: true, otp, booking: updatedBooking, error: null };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Failed to accept booking.";
+    return { success: false, error: msg };
+  }
+}
+
+/**
+ * Step 2.4: Marks a booking as declined by this worker via `arrayUnion` on `rejectedBy`
+ * so this worker stops seeing the popup while nearby peers can still accept it.
+ */
+export async function declineBooking(
+  bookingId: string,
+  workerUid: string
+): Promise<{ success: boolean; error: string | null }> {
+  if (!db) {
+    return { success: false, error: "Firestore is not available." };
+  }
+
+  try {
+    await updateDoc(doc(db, "bookings", bookingId), {
+      rejectedBy: arrayUnion(workerUid),
+      updatedAt: serverTimestamp(),
+    });
+    return { success: true, error: null };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to decline booking.",
+    };
+  }
+}
+
+/**
+ * Step 2.5: Anti-Fake Doorstep OTP Identity Verification.
+ * Customer enters the 4-digit OTP shared by the worker at their doorstep.
+ */
+export async function verifyDoorstepOtp(
+  bookingId: string,
+  enteredOtp: string
+): Promise<{ valid: boolean; error?: string }> {
+  if (!db) {
+    return { valid: false, error: "Database is unavailable. Please try again." };
+  }
+
+  try {
+    const bookingRef = doc(db, "bookings", bookingId);
+    const snap = await getDoc(bookingRef);
+
+    if (!snap.exists()) {
+      return { valid: false, error: "Booking not found." };
+    }
+
+    const booking = snap.data() as BookingDoc;
+    const expectedOtp = (booking.verificationOtp || "").trim();
+
+    if (!expectedOtp || enteredOtp.trim() !== expectedOtp) {
+      await updateDoc(bookingRef, {
+        failedOtpAttempts: increment(1),
+        updatedAt: serverTimestamp(),
+      }).catch(() => { });
+
+      return {
+        valid: false,
+        error: "Wrong OTP! Worker verify nahi hua. Fake worker ho sakta hai — kripya entry na dein.",
+      };
+    }
+
+    await updateDoc(bookingRef, {
+      otpVerified: true,
+      status: "in_progress",
+      verifiedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (booking.workerId) {
+      createNotification(
+        booking.workerId,
+        "booking_started",
+        "OTP Verified by Customer",
+        `Customer verified your doorstep OTP for ${booking.categoryLabel || booking.service}. Work is now in progress!`,
+        bookingId
+      ).catch(() => { });
+    }
+
+    return { valid: true };
+  } catch (error) {
+    return {
+      valid: false,
+      error: error instanceof Error ? error.message : "OTP verification failed.",
+    };
+  }
+}
+
+/**
+ * Backwards-compatible wrapper for verifyDoorstepOtp
+ */
+export async function verifyWorkerOtp(
+  bookingId: string,
+  enteredOtp: string
+): Promise<{ success: boolean; message?: string }> {
+  const res = await verifyDoorstepOtp(bookingId, enteredOtp);
+  return {
+    success: res.valid,
+    message: res.valid
+      ? "Worker Verified! Genuine Kaamigo Partner — Safe to Allow Entry."
+      : res.error,
+  };
+}
+
+/**
+ * Task 2.6: Marks an active in-progress job as completed.
+ */
+export async function completeBooking(
+  bookingId: string
+): Promise<{ success: boolean; error: string | null }> {
+  if (!db) {
+    return { success: false, error: "Firestore is not available." };
+  }
+
+  try {
+    const bookingRef = doc(db, "bookings", bookingId);
+    const snap = await getDoc(bookingRef);
+
+    await updateDoc(bookingRef, {
+      status: "completed",
+      completedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (snap.exists()) {
+      const booking = snap.data() as BookingDoc;
+      if (booking.customerId) {
+        createNotification(
+          booking.customerId,
+          "booking_completed",
+          "Service Completed",
+          `Your ${booking.service} job has been marked completed. Thank you for using Kaamigo!`,
+          bookingId
+        ).catch(() => { });
+      }
+    }
+
+    return { success: true, error: null };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to complete booking.",
+    };
+  }
+}
 
 

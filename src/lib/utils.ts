@@ -59,12 +59,63 @@ export function debounce<T extends (...args: unknown[]) => void>(fn: T, delay: n
   };
 }
 
+export function toJsDate(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  if (typeof (value as { toDate?: () => Date }).toDate === "function") {
+    try {
+      const d = (value as { toDate: () => Date }).toDate();
+      return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value === "object" && value !== null) {
+    const obj = value as { seconds?: number; _seconds?: number };
+    const secs = typeof obj.seconds === "number" ? obj.seconds : obj._seconds;
+    if (typeof secs === "number") {
+      const d = new Date(secs * 1000);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    return null;
+  }
+  const parsed = new Date(value as string | number);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function formatDateSafe(
+  value: unknown,
+  options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  },
+  locale = "en-IN"
+): string {
+  const date = toJsDate(value);
+  if (!date) return "";
+  try {
+    return date.toLocaleDateString(locale, options);
+  } catch {
+    return "";
+  }
+}
+
 export function sanitizeForFirestore<T>(value: T): T {
   if (value === undefined) return null as T;
   if (value === null) return value;
   if (Array.isArray(value)) return value.map(sanitizeForFirestore) as T;
   if (value instanceof Date) return value as T;
   if (typeof value === "object") {
+    // Preserve Firestore sentinels and SDK instances (Timestamp, FieldValue, GeoPoint, etc.)
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+    if ("_methodName" in (value as Record<string, unknown>)) {
+      return value;
+    }
     const cleaned: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
       if (val !== undefined) {

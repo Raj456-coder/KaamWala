@@ -97,16 +97,28 @@ export default function CategoryPage() {
       <Navbar />
       <div className="pt-24 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <Link href="/categories" className="text-sm text-primary hover:underline mb-2 inline-block">← Back to Categories</Link>
-            <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-2">{category.name} Workers</h1>
-            <p className="text-text-secondary">{category.description}</p>
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <Link href="/categories" className="text-sm text-primary hover:underline mb-2 inline-block">← Back to Categories</Link>
+              <h1 className="text-3xl sm:text-4xl font-bold font-heading text-text mb-2">{category.name} Workers</h1>
+              <p className="text-text-secondary">{category.description}</p>
+            </div>
+            <Link href={`/book?category=${category.slug}`} className="flex-shrink-0">
+              <Button variant="primary" size="md" className="font-semibold shadow-md shadow-primary/20">
+                ⚡ Book Instant Broadcast →
+              </Button>
+            </Link>
           </div>
 
           {workers.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-xl text-text-secondary">No workers found in this category yet.</p>
-              <Link href="/search"><Button className="mt-4">Search Workers</Button></Link>
+              <p className="text-xl text-text-secondary">No workers listed statically yet — broadcast to all online {category.name} partners nearby!</p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <Link href={`/book?category=${category.slug}`}>
+                  <Button variant="primary">⚡ Book Instant Broadcast →</Button>
+                </Link>
+                <Link href="/search"><Button variant="outline">Search Workers</Button></Link>
+              </div>
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">

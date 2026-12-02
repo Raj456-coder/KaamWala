@@ -1,4 +1,22 @@
 export type UserRole = "customer" | "worker" | "admin";
+export type AppRoleMode = "customer" | "worker";
+
+export interface CustomerProfileSummary {
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  updatedAt?: Date;
+}
+
+export interface WorkerProfileSummary {
+  category?: string;
+  isOnline?: boolean;
+  experience?: number;
+  city?: string;
+  rating?: number;
+  updatedAt?: Date;
+}
 
 export interface FirestoreUser {
   uid: string;
@@ -6,8 +24,16 @@ export interface FirestoreUser {
   name: string;
   phone?: string;
   role: UserRole;
+  roles?: AppRoleMode[];
+  activeMode?: AppRoleMode;
+  hasCustomerProfile?: boolean;
+  hasWorkerProfile?: boolean;
+  customerProfile?: CustomerProfileSummary;
+  workerProfile?: WorkerProfileSummary;
   photoURL?: string;
   city?: string;
+  category?: string;
+  isOnline?: boolean;
   freeBookingsUsed?: number;
   createdAt: Date;
   updatedAt: Date;
@@ -146,6 +172,7 @@ export interface WorkerDoc {
   reviewCount: number;
   reviews: string[];
   isAvailable: boolean;
+  isOnline?: boolean;
   isVerified: boolean;
   joinedDate: string;
   createdAt: Date;
@@ -155,27 +182,51 @@ export interface WorkerDoc {
 export interface BookingDoc {
   id: string;
   customerId: string;
-  workerId: string;
+  workerId: string | null;
   customerName?: string;
-  workerName: string;
-  workerImage: string;
+  customerPhone?: string;
+  workerName: string | null;
+  workerPhone?: string | null;
+  workerCategory?: string | null;
+  workerImage?: string;
+  workerRating?: number;
+  category?: string;
+  categoryLabel?: string;
+  city?: string;
   service: string;
   description?: string;
+  problemDescription?: string;
   date: string;
   time?: string;
   address?: string;
   landmark?: string;
   notes?: string;
   duration?: string;
-  status: "pending" | "accepted" | "rejected" | "confirmed" | "in-progress" | "completed" | "cancelled";
+  status:
+  | "searching"
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "confirmed"
+  | "in-progress"
+  | "in_progress"
+  | "completed"
+  | "cancelled";
+  estimatedPrice?: number;
   totalAmount: number;
   amount: number;
   earnings?: number;
   platformFee?: number;
   isFreeBooking?: boolean;
   startOtp?: string;
+  verificationOtp?: string | null;
+  otpVerified?: boolean;
+  failedOtpAttempts?: number;
   otpGeneratedAt?: Date | string;
   otpVerifiedAt?: Date | string;
+  verifiedAt?: Date | string;
+  completedAt?: Date | string;
+  rejectedBy?: string[];
   cancellationRefund?: number;
   refundStatus?: "credited_to_wallet" | "no_refund_after_10min" | "none";
   isBroadcast?: boolean;
@@ -186,7 +237,7 @@ export interface BookingDoc {
   coordinates?: {
     latitude: number;
     longitude: number;
-  };
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }

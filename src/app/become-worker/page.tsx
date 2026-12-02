@@ -237,7 +237,18 @@ export default function BecomeWorkerPage() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"error" | "success">("error");
-  const { user } = useAuth();
+  const { user, userProfile, switchMode, refreshUserProfile } = useAuth();
+
+  useEffect(() => {
+    if (!user && !userProfile) return;
+    setStep1Data((prev: typeof step1Data) => ({
+      ...prev,
+      fullName: prev.fullName || userProfile?.name || user?.displayName || "",
+      email: prev.email || userProfile?.email || user?.email || "",
+      mobile: prev.mobile || userProfile?.phone || user?.phoneNumber || "",
+      city: prev.city || userProfile?.city || "",
+    }));
+  }, [user, userProfile]);
 
   const professionDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -446,6 +457,13 @@ export default function BecomeWorkerPage() {
       if (trialError) {
         console.error("Failed to create trial subscription:", trialError);
       }
+
+      try {
+        localStorage.setItem(`kaamigo_active_mode_${user.uid}`, "worker");
+      } catch {
+        // Ignore storage error
+      }
+      await refreshUserProfile();
 
       setIsLoading(false);
       setIsSubmitted(true);
@@ -656,6 +674,28 @@ export default function BecomeWorkerPage() {
               transition={{ duration: 0.4, delay: 0.2 }}
               className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm p-6 sm:p-8"
             >
+              {user && (
+                <div className="mb-6 p-4 rounded-xl bg-orange-50 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-orange-800 uppercase tracking-wider">
+                      Same Gmail &amp; Mobile Supported
+                    </p>
+                    <p className="text-xs text-slate-700 mt-0.5">
+                      Unlock Worker Mode on <strong>{user.email || userProfile?.phone || "your account"}</strong> without losing Customer access.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => switchMode("worker")}
+                    className="bg-orange-500 hover:bg-orange-600 text-white whitespace-nowrap flex-shrink-0"
+                  >
+                    Quick Activate Worker Mode →
+                  </Button>
+                </div>
+              )}
+
               <div className="mb-8">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-2xl font-bold font-heading text-text">Step {currentStep}: {currentStep === 1 ? "Personal Information" : "Professional Details"}</h2>

@@ -36,7 +36,7 @@ import { FirestoreUser, BookingDoc } from "@/types/firestore";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, role, loading: authLoading } = useAuth();
+  const { user, role, activeMode, loading: authLoading } = useAuth();
 
   const [userData, setUserData] = useState<FirestoreUser | null>(null);
   const [bookings, setBookings] = useState<BookingDoc[]>([]);
@@ -46,16 +46,17 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Redirect to worker dashboard if user role is worker
+  // Redirect to worker dashboard only when activeMode is 'worker'
   useEffect(() => {
-    if (!authLoading && user && role === "worker") {
-      router.replace("/worker-dashboard");
-    } else if (!authLoading && user && role === "admin") {
+    const resolvedRole = (role || userData?.role || "").toLowerCase().trim();
+    if (!authLoading && user && resolvedRole === "admin") {
       router.replace("/admin");
+    } else if (!authLoading && user && activeMode === "worker") {
+      router.replace("/worker-dashboard");
     } else if (!authLoading && !user) {
       router.replace("/login?redirect=/dashboard");
     }
-  }, [user, role, authLoading, router]);
+  }, [user, role, activeMode, userData?.role, authLoading, router]);
 
   // Safe data fetching
   const loadDashboardData = useCallback(async () => {
@@ -113,10 +114,10 @@ export default function DashboardPage() {
   }, [user]);
 
   useEffect(() => {
-    if (user?.uid && role !== "worker") {
+    if (user?.uid && activeMode !== "worker") {
       loadDashboardData();
     }
-  }, [user, role, loadDashboardData]);
+  }, [user, activeMode, loadDashboardData]);
 
   // Task 3: Loading States
   if (authLoading || (loading && !userData && user)) {

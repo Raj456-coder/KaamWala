@@ -6,11 +6,13 @@ interface BookingStatusBadgeProps {
 }
 
 const STATUS_CONFIG: Record<BookingDoc["status"], { variant: "primary" | "success" | "warning" | "danger" | "neutral"; label: string }> = {
+  searching: { variant: "warning", label: "Searching Workers" },
   pending: { variant: "warning", label: "Pending" },
   accepted: { variant: "primary", label: "Accepted" },
   rejected: { variant: "danger", label: "Rejected" },
   confirmed: { variant: "primary", label: "Confirmed" },
   "in-progress": { variant: "warning", label: "In Progress" },
+  in_progress: { variant: "success", label: "Verified & In Progress" },
   completed: { variant: "success", label: "Completed" },
   cancelled: { variant: "neutral", label: "Cancelled" },
 };
